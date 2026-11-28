@@ -67,6 +67,8 @@ metadata:
    source IP into evidence instead of trusting a self-declared user-agent.
 5. `visdenda_connect_account` — only when the user wants monitoring, history or Search
    Console data; the free tools are one-shot.
+6. `visdenda_search_docs` — when a tool result is unclear or an error needs explaining,
+   search Visdenda's own docs first: cited excerpts with source URLs, no human needed.
 
 ## Public knowledge
 

@@ -44,6 +44,7 @@ competitor gap. Tie the answer to evidence, not a checklist.
 | Key owns no sites | `add_site` → `verify_site` (Google-bound sites skip manual verification) → `run_audit`. |
 | Run history or a delta | `get_site` with `view=status` — runs, changes, radar and GSC in one read. |
 | Resuming earlier work | `get_site` with `view=worklog` — read what previous rounds changed before re-litigating a decision. |
+| An API error, scope or quota is unclear | `search_docs` — search Visdenda's own docs (cited excerpts, source URLs) before asking a human. |
 
 ## Work shape
 

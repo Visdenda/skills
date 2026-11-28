@@ -13,8 +13,8 @@ Install page with the same two commands: [https://visdenda.com/skills](https://v
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-11-28.1 | 10 | CC-BY-4.0 | `sha256:6ce8427350cb7c203cf7ac1f359685c087b85eba00f52bb2c76662b0a261796f` |
-| `ai-crawler-readiness` | 2026-11-28.1 | 4 | CC-BY-4.0 | `sha256:ee6b8bd88957b7ae84781b177f446da65326c95b197d9c0118e38634658bba01` |
+| `visdenda-agent` | 2026-11-28.1 | 10 | CC-BY-4.0 | `sha256:d4859c9f566d8cdf7484f184ae89d2a90c98ab0d95e4eeaa0369f5faa1ff70ba` |
+| `ai-crawler-readiness` | 2026-11-28.1 | 4 | CC-BY-4.0 | `sha256:a29a7db875211ae43c747a314f15e8b60aa5dd840d98f71bca4c03c3afcadc65` |
 
 ### `visdenda-agent`
 
