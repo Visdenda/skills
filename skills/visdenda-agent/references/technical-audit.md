@@ -19,7 +19,9 @@ Use `warn` and `fail` differently:
 ## Explain before editing
 
 Call `get_audit` with `view=finding` for the rule title, category, stored detail,
-documentation link and verification guidance. Quote the `evidenceKey` when you report the finding; it is how a human
+documentation link and verification guidance. If you need the rule definition itself
+(scope, requirement, official source, version), call `get_rule`; it is not tied to one
+finding. Quote the `evidenceKey` when you report the finding; it is how a human
 can replay the evidence. Do not invent a cause beyond the stored detail.
 
 ## Fix in the right layer
@@ -53,6 +55,11 @@ does not keep the finding open, but report it instead of claiming the field is l
 
 ## Close the loop
 
+- `watch_page` — after a fix, put the page under nightly key-page watch (`sites:write`,
+  `confirm:true` + idempotency key). It is the regression net, not a re-audit; the cap is
+  10 key pages per site and paid verified non-competitor sites only.
+- `list_fix_receipts` / `get_fix_receipt` — when the change went through a CMS, cite the
+  receipt id as proof: applied fields, live state, regression watch and share status.
 - `get_audit` with `view=lifecycle` for backlog age and resolutions.
 - `get_audit` with `view=compare` for what changed across two full runs.
 - `get_site` with `view=status` for the next action and current run state.

@@ -1,10 +1,10 @@
 ---
 name: visdenda-agent
-description: "Analyze a site's SEO with Search Console and crawl evidence: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, and AI-crawler blind spots, then fix and re-verify. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, or whether AI assistants can read the site. Requires a scoped Visdenda API key."
+description: "Analyze a site's SEO with Search Console and crawl evidence: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, authority and backlink evidence, CMS write capability, and AI-crawler blind spots, then fix and re-verify. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, whether authority explains a ranking or how it compares with a competitor, what can actually be edited on the site, or whether AI assistants can read the site. Requires a scoped Visdenda API key."
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-11-28.1"
+  version: "2026-11-29.4"
 ---
 
 # visdenda-agent
@@ -22,19 +22,22 @@ competitor gap. Tie the answer to evidence, not a checklist.
 
 ## Do not use
 
-- Do not use it on a site the key cannot access, or a competitor as an owned site.
+- Do not use it on a site the key cannot access. Competitors are read-only comparison
+  targets (`get_competitor`, `get_backlinks`), not owned sites; every write tool rejects them.
 - Do not run a paid research call before the user accepts the estimate.
 - Do not claim a ranking factor, citation rate or traffic outcome the tool did not return.
 
 ## Auth
 
 - Header: `Authorization: Bearer <YOUR_API_KEY>` (admin-issued; plaintext shown once).
-- Any authenticated key may call `get_agent_skill`; other tools need one of `radar:read`,
-  `rules:read`, `audit:read`, `sites:read`, `sites:write` (add_site / verify_site /
-  record_worklog_entry), `audits:write` (run audits, import sitemaps, verify fixes),
+- Any authenticated key may call `get_agent_skill` and `search_docs`; other tools need one of
+  `radar:read`, `rules:read`, `audit:read`, `sites:read`, `sites:write` (add_site /
+  verify_site / watch_page / record_worklog_entry / upsert_site_profile), `audits:write`
+  (run audits, import sitemaps, verify fixes, apply approved fixes, propose fixes),
   `research:read`, `research:write`.
 - The free face (`ai-crawler-readiness`) needs no key.
-- Missing key and insufficient scope both answer 401; do not retry without a new key.
+- Missing key and insufficient scope both answer 401 (protocol `-32002`); do not retry
+  without a new key.
 
 ## Start here
 
@@ -63,7 +66,11 @@ Choose the smallest surface that answers the question; do not walk the whole too
 
 ## Task routing
 
-Load the matching reference before the second call; do not load all ten.
+Load the matching reference before the first task-specific call; do not load all
+11. In MCP, read one with `resources/read` on
+`visdenda://skills/visdenda-agent/references/<slug>.md`, or call `get_agent_skill` with
+`{"reference":"<slug>"}` when the client only exposes tools. The web links below work in a
+browser.
 
 | Task | Read this reference first | First call |
 | --- | --- | --- |
@@ -76,6 +83,7 @@ Load the matching reference before the second call; do not load all ten.
 | A page is not indexed | [Indexing and crawler gaps](references/indexing-and-crawl.md) | `get_page_report` |
 | AI assistants, robots or llms.txt | [AI search: crawlers, referrals and AI Overviews](references/ai-search.md) | `get_ai_visibility` or `get_site` (`view=crawler_gaps`) |
 | Competitor gap or SERP question | [Competitors and SERP research](references/competitors-and-serp.md) | `get_competitor` |
+| Authority, backlinks or competitor authority | [Authority, backlinks and competitor comparisons](references/authority-and-links.md) | `get_backlinks` |
 | Field meanings, `na`, contracts or quotas | [Data contracts: freshness, missing data and quotas](references/data-contracts.md) | `get_page_report` |
 
 ## Budget
@@ -88,8 +96,8 @@ Load the matching reference before the second call; do not load all ten.
   evaluated.
 - After two failed reads of the same source, report the gap instead of retrying: name the source
   and what was not evaluated.
-- Hand a human the `artifactUrl` (a 30-day read-only page with the same summary and evidence)
-  instead of re-describing the result.
+- Hand a human the `consoleUrl` (the console workspace for this result) or the `artifactUrl`
+  (a 30-day read-only page with the same summary and evidence) instead of re-describing the result.
 
 ## Verify loop
 
@@ -144,6 +152,7 @@ same response also carries `queuePosition` and `queueEtaSeconds`. Poll `get_audi
 - [Indexing and crawler gaps](https://visdenda.com/skills/visdenda-agent/references/indexing-and-crawl.md) — Unknown is not missing; a blocked or 404 path is a concrete task.
 - [AI search: crawlers, referrals and AI Overviews](https://visdenda.com/skills/visdenda-agent/references/ai-search.md) — Read what AI bots actually did; do not treat an empty sample as absence.
 - [Competitors and SERP research](https://visdenda.com/skills/visdenda-agent/references/competitors-and-serp.md) — Turn competitor changes into coverage gaps, not copycat pages; price research before buying.
+- [Authority, backlinks and competitor comparisons](https://visdenda.com/skills/visdenda-agent/references/authority-and-links.md) — Read cached authority evidence before blaming links; compare a tracked competitor's rank, and separate vendored estimates from free corroboration.
 - [Prioritize, report and hand back](https://visdenda.com/skills/visdenda-agent/references/prioritization-and-reporting.md) — Use server-side ranks and evidence; separate observation, inference and recommendation.
 - [Data contracts: freshness, missing data and quotas](https://visdenda.com/skills/visdenda-agent/references/data-contracts.md) — What each source can and cannot prove; how to avoid turning absence into zero.
 

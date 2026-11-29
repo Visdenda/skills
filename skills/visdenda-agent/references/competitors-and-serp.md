@@ -42,6 +42,8 @@ say that instead of manufacturing a task.
 call DataForSEO with the account's own DataForSEO key (billed by DataForSEO) or included platform
 credits, billed per request. Call `get_research` with `view=estimate` first, show the estimate, and
 wait for confirmation. Reuse cached results; do not run the same query twice.
+`get_bing_keyword_stats` is the account's Bing keyword week buckets (`research:read`,
+7-day cache); use it as a second-demand check, not as Google volume.
 
 Research sets priority only; it never verifies a fix. `get_serp_results` is a snapshot, not a rank
 tracker. Report the measured position and the snapshot date. "Not in top 10" is a measurement

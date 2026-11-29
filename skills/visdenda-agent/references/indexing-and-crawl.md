@@ -19,6 +19,9 @@ For every URL keep these apart:
 
 - `get_site_insights` — counts and per-page rows for known gaps.
 - `get_page_report` — one URL across index verdict, findings, search and AI fetches.
+- `get_page_context` — rendered signals captured by the browser extension (server HTML vs
+  rendered DOM, 24h capture). Only when that capture exists; otherwise it is `na`, not a
+  zero or a clean page.
 - `check_url` with `view=diff` — live canonical self-reference, favicon and BreadcrumbList
   check for a single URL.
 - `get_site` with `view=crawler_gaps` — paths AI/search crawlers requested that returned

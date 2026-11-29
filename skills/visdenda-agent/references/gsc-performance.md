@@ -105,6 +105,8 @@ mass-produce variant pages for keyword permutations.
   findings and CWV in one read.
 - Query-level story → `get_gsc` with `view=queries` for clicks, impressions, CTR, position and deltas.
 - Page list → `get_gsc` with `view=pages`; use the deltas to separate growth, decline and new pages.
+- Page traffic vs search → `get_traffic_pages` joins GSC clicks/position, sessions, AI crawler
+  fetches and index verdict per page; use it to find pages with traffic but no engagement.
 - Monthly history → `get_gsc` with `view=monthly` for an archived month when live data is unavailable.
 
 ## Rules of evidence

@@ -4,7 +4,7 @@ description: "Verify that AI crawlers and assistants can actually reach and read
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP; no credentials.
 metadata:
-  version: "2026-11-28.1"
+  version: "2026-11-28.2"
 ---
 
 # ai-crawler-readiness
@@ -123,8 +123,8 @@ reports the current state but never a delta.
   matters), the readiness score with its failing findings, and the one fix with the
   highest expected effect. Then re-run the same audit with `compareTo` so the result is a
   delta, not a fresh impression.
-- When findings remain, the result's `nextActions` points at
-  `visdenda_connect_account`; use it only if the user wants monitoring or GSC data.
+- The result's `nextActions` always points at `visdenda_connect_account`, even when the page is
+  clean; use it only if the user wants monitoring or GSC data.
 
 ## References
 

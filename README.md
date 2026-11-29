@@ -13,12 +13,12 @@ Install page with the same two commands: [https://visdenda.com/skills](https://v
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-11-28.1 | 10 | CC-BY-4.0 | `sha256:d4859c9f566d8cdf7484f184ae89d2a90c98ab0d95e4eeaa0369f5faa1ff70ba` |
-| `ai-crawler-readiness` | 2026-11-28.1 | 4 | CC-BY-4.0 | `sha256:a29a7db875211ae43c747a314f15e8b60aa5dd840d98f71bca4c03c3afcadc65` |
+| `visdenda-agent` | 2026-11-29.4 | 11 | CC-BY-4.0 | `sha256:a006006e7ff5de05add41d25bf986cbd33e3c250e73f3bad562d28f5c0ea1dcc` |
+| `ai-crawler-readiness` | 2026-11-28.2 | 4 | CC-BY-4.0 | `sha256:600cdcb52ca730f4de69fb14fe631f97726986a8eada33441084ab9500a5751b` |
 
 ### `visdenda-agent`
 
-Analyze a site's SEO with Search Console and crawl evidence: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, and AI-crawler blind spots, then fix and re-verify. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, or whether AI assistants can read the site. Requires a scoped Visdenda API key.
+Analyze a site's SEO with Search Console and crawl evidence: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, authority and backlink evidence, CMS write capability, and AI-crawler blind spots, then fix and re-verify. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, whether authority explains a ranking or how it compares with a competitor, what can actually be edited on the site, or whether AI assistants can read the site. Requires a scoped Visdenda API key.
 
 Read it: [`skills/visdenda-agent/SKILL.md`](skills/visdenda-agent/SKILL.md)
 

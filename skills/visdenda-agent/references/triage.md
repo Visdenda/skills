@@ -28,6 +28,13 @@ If the request mixes questions, answer the highest-revenue one first and say wha
    - `impact.atStake` and `impact.method`,
    - `suggestedAction.kind` / `verifyWith`.
 
+## Business context
+
+Read `get_site` with `view=profile` before ranking "revenue" pages. If the business model,
+offers or key/revenue pages are missing, propose them with `upsert_site_profile`
+(`sites:write`, `confirm:true` + idempotency key). It stays a proposal until a human confirms
+it in the console; never treat an agent proposal as live context or as a fact about revenue.
+
 ## Drill only where the insight points
 
 - Audit fail → `get_opportunities` (ranked) or `get_audit` with `view=findings`, then
