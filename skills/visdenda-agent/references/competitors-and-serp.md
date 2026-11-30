@@ -36,6 +36,24 @@ Check, in order:
 Recommend a coverage decision, not a copy. If the competitor page is thin or off-strategy,
 say that instead of manufacturing a task.
 
+## Article intelligence: analyze, compare, save
+
+When a competitor page matters, analyze it before recommending anything:
+
+- `analyze_competitor_article` — fetch and analyze one competitor page (angle, intent,
+  keywords, outline, title ideas) and index its chunks. Network cost, cached unless the user
+  asks to re-run; robots/fetch failures are stable tool errors, not empty analyses.
+- `find_similar_articles` — compare one already-analyzed page against other analyzed
+  articles (score 0-1, band, shared keywords/headings). It analyzes nothing; analyze the
+  source first or it returns 409.
+- `manage_content_inspiration` — keep the output: `view=save` snapshots an analyzed
+  article into the account's inbox (idempotent per source), `view=update` moves it between
+  inbox/used/dismissed and edits the note or tags. Saving is not publishing; the owned site
+  still needs its own page.
+
+Analyze and similarity are measurements about the competitor, not a verdict about the owned
+site. Pair them with `get_competitor` gaps before proposing work.
+
 ## SERP research is paid
 
 `get_serp_results`, `get_keyword_metrics`, `research_keywords` and `check_ai_visibility`
