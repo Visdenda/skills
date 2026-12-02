@@ -39,7 +39,8 @@ it in the console; never treat an agent proposal as live context or as a fact ab
 
 - Audit fail → `get_opportunities` (ranked) or `get_audit` with `view=findings`, then
   `view=finding`.
-- GSC decline / CTR / cannibalization → `get_page_report` or `get_gsc` with `view=queries`.
+- GSC decline / CTR / cannibalization → `get_page_report` or `get_gsc` with `view=queries`
+  (filter to the affected query/page before paging).
 - Index gap → `get_page_report`; use `check_url` with `view=diff` for a live canonical/robots check.
 - Crawler gap → `get_site` with `view=crawler_gaps` for the path list and agents.
 - Portfolio-level → `get_site` with `view=status` for runs, changes, radar and GSC snapshot together.

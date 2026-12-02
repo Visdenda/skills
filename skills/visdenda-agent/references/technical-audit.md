@@ -30,6 +30,9 @@ can replay the evidence. Do not invent a cause beyond the stored detail.
 - Template-wide issue → change the template, not one page.
 - Crawl/index directive issue → check `get_page_report` and a live `check_url` (`view=diff`)
   before changing robots, canonical or hreflang.
+- To see what the page actually serves before editing (title, meta, canonical, robots,
+  headings, JSON-LD), call `check_url` with `view=facts` and the URL; it is one fetch
+  with no rule verdicts.
 - If the site is not verified, stop: `add_site` → `verify_site` (Google-bound sites skip
   manual verification), then run the audit again.
 
@@ -58,8 +61,9 @@ does not keep the finding open, but report it instead of claiming the field is l
 - `watch_page` — after a fix, put the page under nightly key-page watch (`sites:write`,
   `confirm:true` + idempotency key). It is the regression net, not a re-audit; the cap is
   10 key pages per site and paid verified non-competitor sites only.
-- `list_fix_receipts` / `get_fix_receipt` — when the change went through a CMS, cite the
-  receipt id as proof: applied fields, live state, regression watch and share status.
+- `get_fix_receipt` — when the change went through a CMS, cite the receipt id as proof:
+  `view=detail` (applied fields, live state, regression watch, share status/expiry) or
+  `view=list` for the account's recent receipts.
 - `get_audit` with `view=lifecycle` for backlog age and resolutions.
 - `get_audit` with `view=compare` for what changed across two full runs.
 - `get_site` with `view=status` for the next action and current run state.

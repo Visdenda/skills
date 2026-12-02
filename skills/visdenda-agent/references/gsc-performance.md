@@ -51,7 +51,7 @@ Four starting buckets, ordered by what usually pays first:
 | --- | --- | --- | --- |
 | A | Position 4-20, impressions above the site median | Protect and strengthen the page: title/snippet work or a small content gap | `get_gsc` (`view=quick_wins`) |
 | B | Position 16-40 with real impressions | Deepen the content, add internal links, check intent match; do not estimate clicks from a CTR benchmark above position 20 | `get_gsc` (`view=queries`) + `get_page_report` |
-| C | Position 1-10, high impressions, low CTR | Check SERP features, AI Overview presence, intent and the snippet before rewriting | `get_page_report` / `get_ai_visibility` (`view=aio`) |
+| C | Position 1-10, high impressions, low CTR | Check SERP features, intent and the snippet before rewriting | `get_page_report` |
 | D | Queries newly appearing for a page | Decide whether to expand the existing page or build a new one | `get_gsc` (`view=query_coverage`) |
 
 Buckets are a starting order, not a verdict. A page can sit in two of them; pick the one whose
@@ -69,12 +69,10 @@ whole picture.
 ## CTR is not a title verdict
 
 Before recommending a title or snippet change, check the position bucket, the query intent, the
-SERP features on that result and whether an AI Overview is present. Features and AI Overviews
+SERP features on that result. Features
 can absorb clicks, so a CTR gap against the site's own median is not proof that the title is
 bad. On positions 1-5 a low CTR is more often a result-page composition problem than a copy
-problem. For a tracked query, cross-read `get_ai_visibility` (`view=aio`, pass `query`) before
-calling it a copy problem; for a new query, `check_ai_visibility` is a paid sample and needs the
-same cost confirmation as any research call.
+problem. AI Overview samples are no longer available, so do not infer an AIO effect.
 
 ## Batch and measurement discipline
 
@@ -111,10 +109,16 @@ mass-produce variant pages for keyword permutations.
 
 ## Rules of evidence
 
+- `view=queries`/`pages` return a window, not the whole table: filter first (query/page/
+  country/device/searchAppearance), then page with `offset`. `matched`/`hasMore`/`coverage`
+  say what the window covers; `truncated` means the 3,000-row cap was hit, so narrow with
+  filters instead of paging — never treat the first page as the full query set.
+- For bulk analysis, `view=export` writes the filtered window to a 7-day CSV/JSON URL; hand
+  that URL to code or a human instead of pasting thousands of rows into context.
 - A CTR gap is relative to the site's own median, not a universal benchmark. Do not claim
   "the title is bad" from CTR alone; check position, query intent and the landing page.
-- A decline is not automatically an algorithm update. Check `get_radar_updates`,
-  seasonality, tracking changes and page changes before naming a cause.
+- A decline is not automatically an algorithm update. Check seasonality, tracking changes
+  and page changes before naming a cause; never attribute it to a Search update without evidence.
 - Cannibalization means pages compete for the same query, not that one must be deleted.
   Check revenue role (the tool flags it), internal links and canonical signals.
 - If GSC is not bound, free-plan live reads are unavailable, or the daily cap is reached,

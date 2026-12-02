@@ -43,7 +43,9 @@ preview confirms meta/canonical/robots before anything is written.
 - Preview first: it returns the remote current values, the values to write and the unsupported
   items. A stale remote value means preview again; never overwrite a concurrent edit.
 - After a write, read back. `verify_fix` only rechecks audit rules and declared fields; it is
-  not a ranking or traffic result. Use the 28-day outcome window for the effect.
+  not a ranking or traffic result. Use the 28-day outcome window for the effect. Cite the
+  receipt as proof: `get_fix_receipt` with `view=detail` (`publicationId`) returns applied
+  fields, live state, watch and share status; `view=list` finds recent receipts.
 - If `canRollback` is false, do not promise a rollback; keep the before/after values in the
   report.
 

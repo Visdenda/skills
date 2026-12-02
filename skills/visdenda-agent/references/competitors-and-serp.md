@@ -41,25 +41,30 @@ say that instead of manufacturing a task.
 When a competitor page matters, analyze it before recommending anything:
 
 - `analyze_competitor_article` — fetch and analyze one competitor page (angle, intent,
-  keywords, outline, title ideas) and index its chunks. Network cost, cached unless the user
-  asks to re-run; robots/fetch failures are stable tool errors, not empty analyses.
+  keywords, outline, title ideas, questions it answers) and index its chunks. Network cost,
+  cached unless the user asks to re-run; robots/fetch failures are stable tool errors, not
+  empty analyses.
 - `find_similar_articles` — compare one already-analyzed page against other analyzed
-  articles (score 0-1, band, shared keywords/headings). It analyzes nothing; analyze the
-  source first or it returns 409.
+  articles (score 0-1, band, shared keywords/headings). Pass `consensus:true` to add a
+  top 3-5 SERP consensus for its core keyword from cached SERP evidence (409 when missing;
+  it never buys SERP data): must-cover sections, word band, questions and gaps against the
+  closest owned page. It analyzes nothing; analyze the source first or it returns 409.
 - `manage_content_inspiration` — keep the output: `view=save` snapshots an analyzed
   article into the account's inbox (idempotent per source), `view=update` moves it between
   inbox/used/dismissed and edits the note or tags. Saving is not publishing; the owned site
   still needs its own page.
 
 Analyze and similarity are measurements about the competitor, not a verdict about the owned
-site. Pair them with `get_competitor` gaps before proposing work.
+site. Pair them with `get_competitor` gaps before proposing work. `get_competitor`
+`view=topics` clusters analyzed articles by shared keywords so you can see which topics the
+competitors keep covering.
 
 ## SERP research is paid
 
-`get_serp_results`, `get_keyword_metrics`, `research_keywords` and `check_ai_visibility`
-call DataForSEO with the account's own DataForSEO key (billed by DataForSEO) or included platform
-credits, billed per request. Call `get_research` with `view=estimate` first, show the estimate, and
-wait for confirmation. Reuse cached results; do not run the same query twice.
+`get_serp_results`, `get_keyword_metrics` and `research_keywords`
+call DataForSEO with the account's own DataForSEO key (billed by DataForSEO). Call `get_research`
+with `view=estimate` first, show the estimate, and wait for confirmation. Reuse cached results;
+do not run the same query twice.
 `get_bing_keyword_stats` is the account's Bing keyword week buckets (`research:read`,
 7-day cache); use it as a second-demand check, not as Google volume.
 

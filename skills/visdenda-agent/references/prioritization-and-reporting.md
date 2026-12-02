@@ -10,6 +10,8 @@ Use the ranking the server already produced:
 - `get_site_insights` sorts by severity, then impact metric and at-stake amount.
 - `get_opportunities` ranks audit failures, GSC striking distance, decay, cannibalization and
   competitor gaps with one score; archived-month clicks and conversions set the weight.
+  It returns the top 20 by default; `total`/`hasMore`/offset page the same ranking — do not
+  treat the first page as the whole backlog or re-sort it yourself.
 - `get_site` with `view=health` is the score view: 0–100 with four explainable penalties (open
   findings, backlog age, audit freshness, coverage). Use it to summarize, not to rank items.
 

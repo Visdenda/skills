@@ -30,7 +30,7 @@
 ## Quotas and cost
 
 - Read tools are free but rate-limited; respect `429` and `Retry-After`.
-- `check_url` (both views), `fetch_page` and `get_site_fingerprint` (both views) perform
+- `check_url` (views facts/rules/diff) and `get_site_fingerprint` (both views) perform
   network fetches and have a daily network budget.
 - GSC live reads have a separate daily budget. When it is exhausted, fall back to archived data
   or mark the type not evaluated.
