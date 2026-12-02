@@ -15,7 +15,7 @@ Install page with the same two commands: [https://visdenda.com/skills](https://v
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-12-01.1 | 10 | CC-BY-4.0 | `sha256:8653614aa7cd5a20a745845722270f4f6d40469577c60f2ce07f95d031c855de` |
+| `visdenda-agent` | 2026-12-01.1 | 10 | CC-BY-4.0 | `sha256:726b54a7898b4dc04f399893ec98896ebc69ae80eda6f625d2847e40797d5ae8` |
 | `ai-crawler-readiness` | 2026-11-28.2 | 4 | CC-BY-4.0 | `sha256:600cdcb52ca730f4de69fb14fe631f97726986a8eada33441084ab9500a5751b` |
 
 ### `visdenda-agent`
