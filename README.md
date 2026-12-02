@@ -1,5 +1,7 @@
 # Visdenda skills
 
+[![listed on skills.pub](https://skills.pub/api/claim/badge?repo=Visdenda%2Fskills)](https://skills.pub/repo/Visdenda/skills)
+
 Agent Skills for SEO and AI-search work, published by [Visdenda](https://visdenda.com).
 Installable folders, one job each.
 
