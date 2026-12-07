@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-07.3"
+  version: "2026-12-07.4"
 ---
 
 # visdenda-agent
@@ -58,7 +58,7 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
 | An API error, scope or quota is unclear | `get_docs` with `view=docs` — search Visdenda's own docs (cited excerpts, source URLs) before asking a human. |
 | Where a finished research run is stored | `get_research` with `view=reports` — paid SERP/keyword runs land in the console's Demand → Research (also reachable from the Keywords Tools menu) for that `siteId`, scoped to the account and pageable; paid `tool=metrics` runs of any size now land there as a Keyword metrics report (10+ terms is a batch, smaller paid lookups are lookup reports); cache-hit-only runs do not create a duplicate report, and a lookup never adds candidates to the keyword set. |
 | How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage and quota counts; read the returned window. |
-| Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. Sample a set with `run_geo_sample` only after the preview and estimate are accepted. |
+| Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`; `profile=economy|balanced|thorough` trades cost for model tier, and each answer records its model. |
 | Setting up or changing what gets measured | `manage_geo` `action=create_set|add_prompts|archive_prompt|update_set` — edit the fixed prompt set under `audits:write`; each action previews until `confirm:true` with an idempotency key. |
 
 ## Before any site work
@@ -96,9 +96,12 @@ Choose the smallest surface that answers the question; do not walk the whole too
   text and whitelisted JSON-LD fields. Do not substitute a manual curl or WebFetch; truncated
   text is a bounded window, not the whole page, and an absent field is `na`, not zero.
 - **GEO evidence** → `get_geo_ledger` for a window (optional `setId`); if no prompt set exists,
-  create one with `manage_geo` `action=create_set` before sampling. Start a capped sample
-  with `run_geo_sample` only after the free preview is accepted. When a rate needs a source,
-  `get_geo_ledger` `view=answers` returns the raw answer and the URLs it annotated.
+  create one with `manage_geo` `action=create_set` before sampling. Start a sample with
+  `run_geo_sample` only after the free preview (`calls`, `estimatedCostUsd`,
+  `estimatedCostBasis`) is accepted; runs are capped at 120 calls, and
+  `profile=economy|balanced|thorough` trades cost for model tier while every answer records
+  its actual model. When a rate needs a source, `get_geo_ledger` `view=answers` returns
+  the raw answer and the URLs it annotated.
   Citations are the URLs the answer annotated, not retrieval candidates; rates are per
   answer, not a visibility score.
 - **Resuming a site** → `get_site` with `view=handoff` (default 7 days): the latest worklog

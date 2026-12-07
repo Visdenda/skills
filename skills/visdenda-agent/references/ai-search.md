@@ -41,10 +41,15 @@ error. This is evidence, not a visibility score, Share of Model or rank inside a
 
 `manage_geo` creates or edits the fixed prompt set (`action=create_set|add_prompts|archive_prompt|update_set`;
 preview until `confirm:true` with a unique idempotency key). `run_geo_sample` spends the
-account's own DataForSEO budget on that set: it previews calls and `maxCostUsd` without
-`confirm:true`; a confirmed run needs a unique idempotency key, is capped at 60 calls, and
-returns a run to poll through `get_geo_ledger`. A partial run keeps the answers it already paid
-for. Citations are URLs the answer annotated, not every page the model retrieved.
+account's own DataForSEO budget on that set. One answer = one prompt × engine × sample; a
+run is capped at 120 calls (15 prompts × 4 engines × 2 samples) and a soft `maxCostUsd` cap.
+`profile=economy|balanced|thorough` selects a model tier — the cost:profile tradeoff — and
+every answer records the model that produced it, so profile changes are visible but rates
+are not directly comparable across profiles. Without `confirm:true` the call returns
+`calls`, `estimatedCostUsd` and `estimatedCostBasis` (`history|mixed|heuristic`); a
+confirmed run needs a unique idempotency key, enqueues, and returns a run to poll through
+`get_geo_ledger`, where per-answer cost is visible. A partial run keeps the answers it
+already paid for. Citations are URLs the answer annotated, not every page the model retrieved.
 
 ## CTR
 
