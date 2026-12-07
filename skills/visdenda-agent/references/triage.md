@@ -17,11 +17,11 @@ If the request mixes questions, answer the highest-revenue one first and say wha
 
 ## Read the judgment layer
 
-1. `list_sites` — find the site, see attention order and resolve a domain to its `siteId`.
-   If the key owns no sites, `add_site` → `verify_site` (Google-bound sites skip manual
-   verification) → `run_audit` first.
-2. `get_site_insights` — the front door. It returns ranked, evidence-backed insights and,
-   separately, the types it could not evaluate.
+1. `get_workspace` with `view=sites` — find the site, see attention order and resolve a domain
+   to its `siteId`. If the key owns no sites, `manage_site` `action=add` → `action=verify`
+   (Google-bound sites skip manual verification) → `manage_audit` `action=run` first.
+2. `get_workspace` with `view=insights` — the front door. It returns ranked, evidence-backed
+   insights and, separately, the types it could not evaluate.
 3. Pick at most one primary insight type to pursue. For each insight keep:
    - `target` (page or query),
    - `evidence` numbers and window,
@@ -31,19 +31,22 @@ If the request mixes questions, answer the highest-revenue one first and say wha
 ## Business context
 
 Read `get_site` with `view=profile` before ranking "revenue" pages. If the business model,
-offers or key/revenue pages are missing, propose them with `upsert_site_profile`
+offers or key/revenue pages are missing, propose them with `manage_site` `action=profile`
 (`sites:write`, `confirm:true` + idempotency key). It stays a proposal until a human confirms
 it in the console; never treat an agent proposal as live context or as a fact about revenue.
 
 ## Drill only where the insight points
 
-- Audit fail → `get_opportunities` (ranked) or `get_audit` with `view=findings`, then
-  `view=finding`.
-- GSC decline / CTR / cannibalization → `get_page_report` or `get_gsc` with `view=queries`
+- Audit fail → `get_workspace` with `view=opportunities` (ranked) or `get_audit` `view=findings`,
+  then `view=finding`.
+- GSC decline / CTR / cannibalization → `get_page` `view=report` or `get_gsc` `view=queries`
   (filter to the affected query/page before paging).
-- Index gap → `get_page_report`; use `check_url` with `view=diff` for a live canonical/robots check.
+- Index gap → `get_page` `view=report`; use `inspect_url` `view=findings` with `diff:true` for a live canonical/robots check, and `inspect_url` `view=body` (`url`, optional `maxChars`/`includeJsonLd`) when the question is what the page actually serves. Report a truncated body or missing JSON-LD field as bounded/`na`, not zero.
 - Crawler gap → `get_site` with `view=crawler_gaps` for the path list and agents.
-- Portfolio-level → `get_site` with `view=status` for runs, changes, radar and GSC snapshot together.
+- Portfolio-level → `get_site` with `view=status` for runs, changes and GSC snapshot together.
+- Read wide once, then filter locally: one `get_gsc` / `get_workspace` call beats several calls
+  of the same view in parallel or a per-site/per-page loop. For several pages, `get_gsc`
+  `view=query_coverage` takes `pages` (up to 10) in one matrix read.
 
 ## Stop conditions
 

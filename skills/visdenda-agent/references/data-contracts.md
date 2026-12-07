@@ -30,8 +30,11 @@
 ## Quotas and cost
 
 - Read tools are free but rate-limited; respect `429` and `Retry-After`.
-- `check_url` (views facts/rules/diff) and `get_site_fingerprint` (both views) perform
-  network fetches and have a daily network budget.
+- `inspect_url` (`view=facts`, `view=body` or `view=findings` with `diff:true`) and
+  `get_site` views perform network fetches and have a daily network budget. `view=body`
+  takes `url` plus optional `siteId`/`maxChars`/`includeJsonLd` and returns length-capped
+  body text with whitelisted JSON-LD fields; truncated text is a bounded read, and an absent
+  field is `na`, not zero.
 - GSC live reads have a separate daily budget. When it is exhausted, fall back to archived data
   or mark the type not evaluated.
 - Research tools that call a paid provider require `get_research` with `view=estimate` first;
@@ -40,8 +43,9 @@
 
 ## Writes
 
-`run_audit`, `import_sitemap` and `verify_fix` need `audits:write` plus `confirm:true` and a
-unique idempotency key. Without confirmation they return a dry-run preview and change nothing.
+`manage_audit` `action=run`, `action=import_sitemap` and `action=verify` need
+`audits:write` plus `confirm:true` and a unique idempotency key. Without confirmation they
+return a dry-run preview and change nothing.
 Reusing a key within 24 hours returns the first result. Never set `confirm:true` on the user's
 behalf without asking.
 

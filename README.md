@@ -15,12 +15,12 @@ Install page with the same two commands: [https://visdenda.com/skills](https://v
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-12-01.1 | 10 | CC-BY-4.0 | `sha256:726b54a7898b4dc04f399893ec98896ebc69ae80eda6f625d2847e40797d5ae8` |
-| `ai-crawler-readiness` | 2026-11-28.2 | 4 | CC-BY-4.0 | `sha256:600cdcb52ca730f4de69fb14fe631f97726986a8eada33441084ab9500a5751b` |
+| `visdenda-agent` | 2026-12-05.1 | 10 | CC-BY-4.0 | `sha256:e528814ec097cd566b462d3afb7b65f3fd465bf17919607fefe86e38238d1461` |
+| `ai-crawler-readiness` | 2026-11-28.2 | 4 | CC-BY-4.0 | `sha256:119dec491a56098b0e8e5767cb771a1068bd7c85690ff8c564d1d95cf633fcd6` |
 
 ### `visdenda-agent`
 
-Analyze a site's SEO with Search Console and crawl evidence: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, and AI-crawler blind spots, then fix and re-verify. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, or whether AI assistants can read the site. Requires a scoped Visdenda API key.
+Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, and which fixed prompts make AI answers mention or cite the site. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, or which prompts earn AI citations. Requires a scoped Visdenda API key.
 
 Read it: [`skills/visdenda-agent/SKILL.md`](skills/visdenda-agent/SKILL.md)
 
@@ -33,7 +33,7 @@ No executable code ships in this repository.
 
 ### `ai-crawler-readiness`
 
-Verify that AI crawlers and assistants can actually reach and read a site, audit one page against the current public checks, and prove what changed since the last scan: re-run a full audit of the same URL with compareTo for added, resolved and persisting findings plus the score delta. Checks cover robots.txt per bot (GPTBot, ClaudeBot, PerplexityBot), sitemap.xml, llms.txt, MCP discovery and agent readiness. Use when the question is AI visibility, bot blocking, llms.txt, sitemap, MCP discovery or agent access — or whether a fix actually worked. No API key.
+Verify that AI crawlers and assistants can actually reach and read a site, check one page against the current public checks, and prove what changed since the last scan: re-run a full scan of the same URL with compareTo for added, resolved and persisting findings plus the score delta. Checks cover robots.txt per bot (GPTBot, ClaudeBot, PerplexityBot), sitemap.xml, llms.txt, MCP discovery and agent readiness. Use when the question is AI visibility, bot blocking, llms.txt, sitemap, MCP discovery or agent access — or whether a fix actually worked. No API key.
 
 Read it: [`skills/ai-crawler-readiness/SKILL.md`](skills/ai-crawler-readiness/SKILL.md)
 

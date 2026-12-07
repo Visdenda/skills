@@ -12,18 +12,20 @@ For every URL keep these apart:
 - **Unknown**: no verdict has been obtained yet. This is not "missing". It often means the
   URL was never checked, or the check failed because of quota, 403 or timeout.
 
-`get_site_insights` reports `index_coverage_gap` only for the first two. If it returns
+`get_site` reports `index_coverage_gap` only for the first two. If it returns
 `index_coverage_gap` in `notEvaluated`, ask for an index check instead of assuming health.
 
 ## Read the evidence
 
-- `get_site_insights` — counts and per-page rows for known gaps.
-- `get_page_report` — one URL across index verdict, findings, search and AI fetches.
-- `get_evidence` with `view=context` — rendered signals captured by the browser extension
+- `get_site` — counts and per-page rows for known gaps.
+- `get_page` — one URL across index verdict, findings, search and AI fetches.
+- `get_page` with `view=context` — rendered signals captured by the browser extension
   (server HTML vs rendered DOM, 24h capture). Only when that capture exists; otherwise it is
   `na`, not a zero or a clean page.
-- `check_url` with `view=diff` — live canonical self-reference, favicon and BreadcrumbList
-  check for a single URL.
+- `inspect_url` with `view=findings` and `diff:true` — live canonical self-reference, favicon and BreadcrumbList
+  check for a single URL. For the served body or JSON-LD behind that check, use `inspect_url`
+  `view=body` with `url` (optional `maxChars`/`includeJsonLd`): the server fetches and caps
+  the text; a truncated body is a window, and a missing field is `na`, not zero.
 - `get_site` with `view=crawler_gaps` — paths AI/search crawlers requested that returned
   404/410, plus paths blocked by robots or 403, and whether robots.txt / llms.txt / sitemap.xml
   were fetched.

@@ -12,12 +12,12 @@ It returns the detected platform (or null), every CMS connection's declared capa
 
 - `agent-apply` — an active connection has agent apply on. Propose, preview, then apply.
 - `proposal-only` — the connection is active but agent apply is off. Propose; a human applies
-  in the console. Do not call `apply_fix`.
+  in the console. Do not call `manage_audit` `action=apply`.
 - `reconnect-required` — no connection is active. Ask the owner to reconnect; do not promise
   a write.
 - `code-or-manual` — there is no CMS connection. Implement the change in code or the site's own
   admin. Framework, headless, custom and other self-built sites (Next, Astro, etc.) all share
-  this path; `apply_fix` cannot write here.
+  this path; `manage_audit` `action=apply` cannot write here.
 
 The platform snapshot is detection, not permission: the connection provider and its
 `writableFields` are authoritative. A WordPress `probe=skipped` result is conservative;
@@ -42,10 +42,13 @@ preview confirms meta/canonical/robots before anything is written.
   not a shipped fix. A site-wide publish affects more than one page; confirm the scope.
 - Preview first: it returns the remote current values, the values to write and the unsupported
   items. A stale remote value means preview again; never overwrite a concurrent edit.
-- After a write, read back. `verify_fix` only rechecks audit rules and declared fields; it is
-  not a ranking or traffic result. Use the 28-day outcome window for the effect. Cite the
-  receipt as proof: `get_fix_receipt` with `view=detail` (`publicationId`) returns applied
-  fields, live state, watch and share status; `view=list` finds recent receipts.
+- After a write, read back. `manage_audit` `action=verify` only rechecks audit rules and declared fields; it is
+  not a ranking or traffic result. For the served body text or whitelisted JSON-LD, read the page
+  with `inspect_url` `view=body` (`url`, optional `maxChars`/`includeJsonLd`) instead of a
+  manual fetch; a truncated body or missing field is a bounded/`na` read, not a confirmed live
+  value. Use the 28-day outcome window for the effect. Cite the
+  receipt as proof: `get_workspace` with `view=receipt` (`publicationId`) returns applied
+  fields, live state, watch and share status; `view=receipts` finds recent receipts.
 - If `canRollback` is false, do not promise a rollback; keep the before/after values in the
   report.
 

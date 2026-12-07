@@ -13,7 +13,7 @@ for an archived month instead of pretending the live window exists. Read the ret
 
 ## Use the judgment layer first
 
-`get_site_insights` already computes:
+`get_site` already computes:
 
 - `declining_page`: previous equal-length window vs current, clicks lost.
 - `high_impressions_low_ctr`: impressions above the site median with CTR below the site median.
@@ -50,8 +50,8 @@ Four starting buckets, ordered by what usually pays first:
 | Bucket | Signal | Action | First tool |
 | --- | --- | --- | --- |
 | A | Position 4-20, impressions above the site median | Protect and strengthen the page: title/snippet work or a small content gap | `get_gsc` (`view=quick_wins`) |
-| B | Position 16-40 with real impressions | Deepen the content, add internal links, check intent match; do not estimate clicks from a CTR benchmark above position 20 | `get_gsc` (`view=queries`) + `get_page_report` |
-| C | Position 1-10, high impressions, low CTR | Check SERP features, intent and the snippet before rewriting | `get_page_report` |
+| B | Position 16-40 with real impressions | Deepen the content, add internal links, check intent match; do not estimate clicks from a CTR benchmark above position 20 | `get_gsc` (`view=queries`) + `get_page` |
+| C | Position 1-10, high impressions, low CTR | Check SERP features, intent and the snippet before rewriting | `get_page` |
 | D | Queries newly appearing for a page | Decide whether to expand the existing page or build a new one | `get_gsc` (`view=query_coverage`) |
 
 Buckets are a starting order, not a verdict. A page can sit in two of them; pick the one whose
@@ -76,9 +76,12 @@ problem. AI Overview samples are no longer available, so do not infer an AIO eff
 
 ## Batch and measurement discipline
 
+- Read wide once, then filter locally: a larger `limit` on `view=queries`/`view=pages`,
+  and `pages` (up to 10 URLs/paths) on `view=query_coverage` instead of one call per page.
+  Do not send several calls of the same view in parallel — one matrix read serves all pages.
 - At most 3-5 pages per round. A wide batch makes every result unattributable.
 - Before editing, record the baseline (window, clicks, impressions, average position, sampled
-  query coverage) and the single hypothesis with `record_worklog_entry`.
+  query coverage) and the single hypothesis with `manage_site` `action=worklog`.
 - One primary change per page: title/snippet, content or links, not all three at once.
 - Do not re-edit the same page's title or meta description within 28 days; a second edit
   destroys the comparison.
@@ -92,18 +95,18 @@ problem. AI Overview samples are no longer available, so do not infer an AIO eff
   and it avoids competing with yourself.
 - Distinct intent with its own SERP and its own demand → new page.
 
-Check `get_serp_results` for the query's current results and `get_competitor` (`view=gaps`)
+Check `run_research` `tool=serp` for the query's current results and `get_competitor` (`view=gaps`)
 for pages competitors have that you do not. Read the existing page's query distribution first:
 a page already ranking for several close variants is a signal to expand, not to split. Never
 mass-produce variant pages for keyword permutations.
 
 ## Drill down
 
-- Page-level story → `get_page_report` for search, sessions, AI fetches, index verdict,
+- Page-level story → `get_page` for search, sessions, AI fetches, index verdict,
   findings and CWV in one read.
 - Query-level story → `get_gsc` with `view=queries` for clicks, impressions, CTR, position and deltas.
 - Page list → `get_gsc` with `view=pages`; use the deltas to separate growth, decline and new pages.
-- Page traffic vs search → `get_traffic_pages` joins GSC clicks/position, sessions, AI crawler
+- Page traffic vs search → `get_page` joins GSC clicks/position, sessions, AI crawler
   fetches and index verdict per page; use it to find pages with traffic but no engagement.
 - Monthly history → `get_gsc` with `view=monthly` for an archived month when live data is unavailable.
 
@@ -116,7 +119,10 @@ mass-produce variant pages for keyword permutations.
 - For bulk analysis, `view=export` writes the filtered window to a 7-day CSV/JSON URL; hand
   that URL to code or a human instead of pasting thousands of rows into context.
 - A CTR gap is relative to the site's own median, not a universal benchmark. Do not claim
-  "the title is bad" from CTR alone; check position, query intent and the landing page.
+  "the title is bad" from CTR alone; check position, query intent and the landing page. For what
+  the page actually serves, `inspect_url` `view=body` (`url`, optional `maxChars`/
+  `includeJsonLd`) reads the server-fetched body and whitelisted JSON-LD; a truncated body or
+  missing field is a bounded/`na` read, not a zero or an invented value.
 - A decline is not automatically an algorithm update. Check seasonality, tracking changes
   and page changes before naming a cause; never attribute it to a Search update without evidence.
 - Cannibalization means pages compete for the same query, not that one must be deleted.
@@ -127,5 +133,5 @@ mass-produce variant pages for keyword permutations.
 ## Recommend and verify
 
 For title/meta or content changes, the effect window is weeks, not minutes. State the
-expected window (usually 28 days), then re-read the same window. Use `verify_fix` only for
+expected window (usually 28 days), then re-read the same window. Use `manage_audit` only for
 rule rechecks, not for traffic outcomes. "No conclusion yet" is a valid result.

@@ -7,8 +7,8 @@
 
 Use the ranking the server already produced:
 
-- `get_site_insights` sorts by severity, then impact metric and at-stake amount.
-- `get_opportunities` ranks audit failures, GSC striking distance, decay, cannibalization and
+- `get_site` sorts by severity, then impact metric and at-stake amount.
+- `get_audit` ranks audit failures, GSC striking distance, decay, cannibalization and
   competitor gaps with one score; archived-month clicks and conversions set the weight.
   It returns the top 20 by default; `total`/`hasMore`/offset page the same ranking — do not
   treat the first page as the whole backlog or re-sort it yourself.
@@ -20,15 +20,19 @@ Do not silently drop a high-severity item because it is inconvenient; explain th
 
 ## Choose a batch
 
+- Read wide once, then filter locally: pass `siteIds` / a larger `limit` to `get_workspace`
+  `view=opportunities`, and `pages` (up to 10) to `get_gsc` `view=query_coverage`. Do not
+  fan out the same view in parallel or loop per page; `total`/`hasMore` say what the read covers.
 - 3-5 pages per round, not the whole backlog. Bigger batches make every change unattributable.
 - Take revenue pages, then pages already near a ranking threshold; the page role and the
   opportunity score are the evidence.
 - One primary change per page. If you cannot name the single change, the page is not ready.
 - Write the baseline before editing: window, clicks, impressions, average position, CTR and
-  sampled query coverage, plus the hypothesis, via `record_worklog_entry`.
+  sampled query coverage, plus the hypothesis, via `manage_site` `action=worklog`.
 - Re-read the same window after 28 days.
 - Before recommending a CMS write, read `get_site` (`view=cms`): only `writableFields` can ship.
-  No connection (framework, headless, custom) means code or manual work, not `apply_fix`.
+  No connection (framework, headless, custom) means code or manual work, not `manage_audit`
+  `action=apply`.
 
 ## Success metrics
 

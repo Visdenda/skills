@@ -1,6 +1,6 @@
 ---
 name: ai-crawler-readiness
-description: "Verify that AI crawlers and assistants can actually reach and read a site, audit one page against the current public checks, and prove what changed since the last scan: re-run a full audit of the same URL with compareTo for added, resolved and persisting findings plus the score delta. Checks cover robots.txt per bot (GPTBot, ClaudeBot, PerplexityBot), sitemap.xml, llms.txt, MCP discovery and agent readiness. Use when the question is AI visibility, bot blocking, llms.txt, sitemap, MCP discovery or agent access — or whether a fix actually worked. No API key."
+description: "Verify that AI crawlers and assistants can actually reach and read a site, check one page against the current public checks, and prove what changed since the last scan: re-run a full scan of the same URL with compareTo for added, resolved and persisting findings plus the score delta. Checks cover robots.txt per bot (GPTBot, ClaudeBot, PerplexityBot), sitemap.xml, llms.txt, MCP discovery and agent readiness. Use when the question is AI visibility, bot blocking, llms.txt, sitemap, MCP discovery or agent access — or whether a fix actually worked. No API key."
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP; no credentials.
 metadata:
@@ -50,49 +50,42 @@ metadata:
 
 ## Start here
 
-1. `visdenda_audit_site` — the single audit entry. `focus=agent` (or `focus=mcp` for the
-   MCP/OAuth surface) returns a 0–100 score and every failing or warning probe with a
-   concrete fix; `focus=signals` covers canonical, noindex, meta, hreflang and structured
-   data; `focus=robots`, `focus=sitemap` and `focus=llms` check one document each; the
-   default `focus=full` runs the complete one-page scan and returns all findings, fixes,
-   a seven-day report link and the `scanId` used by `compareTo` (it consumes one of the
-   three daily scans).
-2. `visdenda_check_crawler_access` — robots.txt per crawler, the deciding rule and
-   crawl-delay, from one fetch. With exactly one crawler, `probe: true` also fetches the
-   page as that agent to catch a CDN/WAF block. Pass `paths` for extra same-origin URLs
-   and `probeUserAgent` to test a specific (including forged) user-agent.
-3. `visdenda_search_ai_crawlers` and `visdenda_get_ai_crawler` — the directory record:
+1. `visdenda_check_page` — the read-only entry for one URL. `focus=signals` (default) checks
+   canonical, noindex, meta, hreflang and structured data; `focus=agent` runs up to eight
+   readiness probes; `focus=mcp` checks MCP/OAuth discovery. Use `focus=robots`,
+   `focus=sitemap` or `focus=llms` for one document each; `includeFull` adds /llms-full.txt
+   and `checks` narrows agent probes. Every finding carries a fix. It writes no report and
+   does not spend the daily scan quota: use it for repeated checks while fixing.
+2. `visdenda_scan_page` — the full one-page scan when you need a durable result: 20+ checks,
+   a grade, all failing or warning findings with an official source, and a seven-day report
+   link. It writes a report and spends one of the three daily scans; pass `compareTo` with a
+   previous `scanId` to get a before/after diff.
+3. `visdenda_check_crawler_access` — robots.txt per crawler, the deciding rule and
+   crawl-delay, from one fetch. Pass `userAgent` with a raw log line to identify crawlers
+   first, or `crawlers` for named bots. With exactly one crawler, `probe: true` also fetches
+   the page as that agent to catch a CDN/WAF block; `probeUserAgent` tests a specific UA.
+   `paths` checks extra same-origin URLs against the same rules.
+4. `visdenda_search_ai_crawlers` — the directory: use `query`, `category` or `provider`
+   for a list, or exactly one of `slug`, `agent` or `userAgent` to resolve one record with
    current tokens, user agents, reverse-DNS suffixes, published IP ranges and review date.
-4. `visdenda_match_user_agent` and `visdenda_verify_crawler_ip` — turn a log line or a
-   source IP into evidence instead of trusting a self-declared user-agent.
 5. `visdenda_connect_account` — only when the user wants monitoring, history or Search
    Console data; the free tools are one-shot.
-6. `visdenda_search_docs` — when a tool result is unclear or an error needs explaining,
-   search Visdenda's own docs first: cited excerpts with source URLs, no human needed.
-
-## Public knowledge
-
-`search` and `fetch` are the two unprefixed free tools: hosted assistants require those
-exact names. Use `search` for citation-backed research over the public knowledge library,
-then `fetch` with one result id. They read public material only; account data still needs
-`visdenda_connect_account`.
 
 ## Verify a fix
 
-A full audit is the only mode with a baseline. It returns a `scanId`; the report link lasts
+Only `visdenda_scan_page` has a baseline. It returns a `scanId`; the report link lasts
 seven days, while the comparison baseline is kept for 90 days.
 
-1. Run `visdenda_audit_site` with `focus=full` on the exact URL and keep the `scanId`.
+1. Run `visdenda_scan_page` on the exact URL and keep the `scanId`.
 2. Let the user make the change.
-3. Run the same call again on the same URL with `compareTo: "<scanId>"`. The field applies
-   to `focus=full` only; focused modes return no comparison.
+3. Run the same call again on the same URL with `compareTo: "<scanId>"`.
 4. Report `compare.added`, `compare.resolved` and `compare.persisting` — each item has a
    `check`, a `status` and a `summary` — plus `compare.scoreDelta`, `compare.previousScore`
    and `compare.unchanged`. If `compare.truncated` is true, say the lists were capped.
 
 A `warn` counts as an open finding, so it moves between the three lists the same way a
 failure does. A check that disappeared counts as resolved only when its previous status
-was `warn` or `fail`. Two full audits spend two of the three daily scans; an unknown,
+was `warn` or `fail`. Two full scans spend two of the three daily scans; an unknown,
 expired or different-URL `compareTo` returns an error before the scan quota is charged.
 Read the three lists, not only the score: a fix can resolve a real defect and still add a
 warning. A focused check (for example `visdenda_check_crawler_access` for a robots change)
@@ -102,7 +95,7 @@ reports the current state but never a delta.
 
 "We changed robots.txt — did it work?"
 
-1. Re-run `visdenda_audit_site` with `focus=full` on the same URL and
+1. Re-run `visdenda_scan_page` on the same URL with
    `compareTo: "<scanId from before the change>"`.
 2. Report the robots finding under `compare.resolved`, anything still under
    `compare.persisting`, and `compare.scoreDelta`.
@@ -112,7 +105,7 @@ reports the current state but never a delta.
 
 ## Discovery loop
 
-- Run `visdenda_audit_site` with `focus=mcp` for the server card, OAuth discovery
+- Run `visdenda_check_page` with `focus=mcp` for the server card, OAuth discovery
   documents, `auth.md` and the A2A agent card; every failing finding carries its fix.
 - A missing optional document is a decision, not automatically a defect. Say what the
   absence costs before calling it a finding.
@@ -121,7 +114,7 @@ reports the current state but never a delta.
 
 - Report what is blocked (bot + rule + evidence), what is missing (document + why it
   matters), the readiness score with its failing findings, and the one fix with the
-  highest expected effect. Then re-run the same audit with `compareTo` so the result is a
+  highest expected effect. Then re-run the same scan with `compareTo` so the result is a
   delta, not a fresh impression.
 - The result's `nextActions` always points at `visdenda_connect_account`, even when the page is
   clean; use it only if the user wants monitoring or GSC data.
@@ -137,7 +130,7 @@ reports the current state but never a delta.
 
 Owned-site history — Search Console windows, audit runs, indexing coverage, AI-crawler
 fetches with paths — needs a scoped key: https://visdenda.com/mcp. The same surface, plus
-`get_site_insights` and its drill-downs. Connect an account with
+`get_workspace` (`view=insights`) and its drill-downs. Connect an account with
 `visdenda_connect_account` when the user is ready to approve a six-digit code. It needs
 the account owner's email and is not idempotent: call it once per attempt and do not retry
 on timeout.

@@ -5,17 +5,16 @@
 
 ## Pick the cheap focus first
 
-- `visdenda_audit_site` with `focus=signals` — one URL, five focused signals: canonical,
-  noindex, meta preview, hreflang and structured data. One request, no report, no scan
-  quota: use it for repeated checks while fixing something.
-- The same tool with `focus=full` (the default) — 20+ checks in one pass, a grade, every
-  failing/warning finding with its fix, and a seven-day report link. It consumes one of the
-  three daily scans, so do not re-scan after a one-line change; re-check the specific signal
-  instead.
+- `visdenda_check_page` with `focus=signals` (the default) — one URL, five focused
+  signals: canonical, noindex, meta preview, hreflang and structured data. No report and
+  no scan quota: use it for repeated checks while fixing something.
+- `visdenda_scan_page` — 20+ checks in one pass, a grade, every failing/warning finding
+  with its fix, and a seven-day report link. It consumes one of the three daily scans, so
+  do not re-scan after a one-line change; re-check the specific signal instead.
 
 ## Compare, do not remember
 
-- Every full audit returns a `scanId`. Pass `compareTo` with the previous id to get
+- Every `visdenda_scan_page` run returns a `scanId`. Pass `compareTo` with the previous id to get
   added, resolved and persisting findings plus the score delta. The baseline must be the
   same URL; expired or unknown ids return an error without consuming a scan.
 - This is how you answer "did my fix work?" without an account. A lower score with fewer
