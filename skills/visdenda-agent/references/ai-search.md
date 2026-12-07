@@ -45,7 +45,14 @@ account's own DataForSEO budget on that set. One answer = one prompt × engine �
 run is capped at 120 calls (15 prompts × 4 engines × 2 samples) and a soft `maxCostUsd` cap.
 `profile=economy|balanced|thorough` selects a model tier — the cost:profile tradeoff — and
 every answer records the model that produced it, so profile changes are visible but rates
-are not directly comparable across profiles. Without `confirm:true` the call returns
+are not directly comparable across profiles. Omitted `engines`/`profile`/`models`/
+`samplesPerPrompt`/`maxCostUsd`/`country` inherit the prompt set's saved run defaults
+(edited in the console); explicit values override them. `models` pins a curated model per
+engine and a rejected pin fails that engine instead of silently switching models. `country`
+localizes web search on ChatGPT/Claude/Perplexity (Gemini has no location field). Answers
+record the vendor's web-search flag, so 0 citations can be read as "did not search" vs
+"searched without a citation". Without `confirm:true`
+the call returns the effective `modelPlan` and
 `calls`, `estimatedCostUsd` and `estimatedCostBasis` (`history|mixed|heuristic`); a
 confirmed run needs a unique idempotency key, enqueues, and returns a run to poll through
 `get_geo_ledger`, where per-answer cost is visible. A partial run keeps the answers it

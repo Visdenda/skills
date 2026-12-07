@@ -98,9 +98,12 @@ Choose the smallest surface that answers the question; do not walk the whole too
 - **GEO evidence** → `get_geo_ledger` for a window (optional `setId`); if no prompt set exists,
   create one with `manage_geo` `action=create_set` before sampling. Start a sample with
   `run_geo_sample` only after the free preview (`calls`, `estimatedCostUsd`,
-  `estimatedCostBasis`) is accepted; runs are capped at 120 calls, and
-  `profile=economy|balanced|thorough` trades cost for model tier while every answer records
-  its actual model. When a rate needs a source, `get_geo_ledger` `view=answers` returns
+  `estimatedCostBasis`) is accepted; runs are capped at 120 calls, omitted fields inherit
+  the set's saved defaults, and `profile=economy|balanced|thorough` trades cost for model
+  tier while every answer records its actual model. `models` can pin a curated model per
+  engine; a rejected pin fails that engine rather than switching silently. `country` localizes
+  web search on ChatGPT/Claude/Perplexity; Gemini uses the vendor default region. When a rate needs
+  a source, `get_geo_ledger` `view=answers` returns
   the raw answer and the URLs it annotated.
   Citations are the URLs the answer annotated, not retrieval candidates; rates are per
   answer, not a visibility score.
