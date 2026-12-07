@@ -1,10 +1,10 @@
 ---
 name: visdenda-agent
-description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, and which fixed prompts make AI answers mention or cite the site. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, or which prompts earn AI citations. Requires a scoped Visdenda API key."
+description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, creating or editing the fixed GEO prompt set, and which prompts make AI answers mention or cite the site, with individual sampled answers to read. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, or which prompts earn AI citations. Requires a scoped Visdenda API key."
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-05.1"
+  version: "2026-12-07.3"
 ---
 
 # visdenda-agent
@@ -36,7 +36,8 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
   `sites:write` (`manage_site` `action=add|verify|profile|watch|worklog`; `manage_competitor`
   `action=create_action|verify_action|analyze_article|save_inspiration|update_inspiration|run_compare|score_draft|consensus`),
   `audits:write` (`manage_audit` `action=run|import_sitemap|propose|apply|verify`; `manage_share`
-  `action=share|revoke|pack|pdf|rotate`), `keywords:write` (`manage_keywords`
+  `action=share|revoke|pack|pdf|rotate`; `manage_geo`
+  `action=create_set|add_prompts|archive_prompt|update_set`), `keywords:write` (`manage_keywords`
   `action=add|remove|enrich|import|list`), `monitoring:write` (`manage_monitoring`
   `action=subscribe|unsubscribe|alert_rule|webhook|schedule`), `research:read`,
   `research:write` (`run_research` `tool=keywords|metrics|serp`; `run_geo_sample`).
@@ -50,12 +51,34 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
 | --- | --- |
 | No site chosen, or only a domain | `get_workspace` with `view=sites` — attention order; resolve the domain to a `siteId`. |
 | Key owns no sites | `manage_site` `action=add` → `action=verify` (Google-bound sites skip manual verification) → `manage_audit` `action=run`. |
+| Is this site ready, and what data does it have? | `get_site` with `view=readiness` — verification plus Search Console / GA4 / collector / DataForSEO connection. Read it before research, audits or writes. |
 | Run history or a delta | `get_site` with `view=status` — runs, changes and GSC in one read. |
-| Resuming earlier work | `get_site` with `view=worklog` — read what previous rounds changed before re-litigating a decision. |
+| Resuming earlier work | `get_site` with `view=handoff` — latest worklog note, fix re-checks, audit/GEO runs and their evidence refs. It is account+site scoped, so a rotated or deleted key does not erase it. Then read `view=worklog` for the full log. |
 | What happened across proposals, receipts, fixes and audits | `get_workspace` with `view=events` — account-level Loop Event log; use `since`/`cursor` for increments and re-read the linked resource before acting. |
 | An API error, scope or quota is unclear | `get_docs` with `view=docs` — search Visdenda's own docs (cited excerpts, source URLs) before asking a human. |
+| Where a finished research run is stored | `get_research` with `view=reports` — paid SERP/keyword runs land in the console's Demand → Research (also reachable from the Keywords Tools menu) for that `siteId`, scoped to the account and pageable; paid `tool=metrics` runs of any size now land there as a Keyword metrics report (10+ terms is a batch, smaller paid lookups are lookup reports); cache-hit-only runs do not create a duplicate report, and a lookup never adds candidates to the keyword set. |
 | How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage and quota counts; read the returned window. |
 | Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. Sample a set with `run_geo_sample` only after the preview and estimate are accepted. |
+| Setting up or changing what gets measured | `manage_geo` `action=create_set|add_prompts|archive_prompt|update_set` — edit the fixed prompt set under `audits:write`; each action previews until `confirm:true` with an idempotency key. |
+
+## Before any site work
+
+A site that is not in this account, or not verified, has nothing to optimize — conclusions
+drawn on it are unfounded. Check first, stop early, and send the human to the console.
+
+1. Resolve the domain to a `siteId` (`get_workspace` `view=sites`). If the site is not
+   listed, stop: `manage_site` `action=add`, then `action=verify`. Do not substitute a
+   different site, and never research a site that was not added.
+2. Read `get_site` `view=readiness`. Research, audits and writes require
+   `verifyStatus: verified`; unverified calls terminate with `SITE_NOT_VERIFIED` and a
+   `nextActions` list — relay it, do not retry blindly.
+3. Connect what the question needs, in the console, before spending vendor credits:
+   Search Console for clicks/impressions and inspection, GA4 for sessions and conversion,
+   the collector probe for AI-crawler hits, and the account's own DataForSEO key for paid
+   research (`get_research` `view=estimate` reports `needsCredentials`).
+4. When a source is missing, say which one is missing and that the number is unknown — not
+   zero — then stop the part of the task that depends on it. Continue only with the sources
+   that are connected.
 
 ## Work shape
 
@@ -72,9 +95,17 @@ Choose the smallest surface that answers the question; do not walk the whole too
   `siteId`, `maxChars`, `includeJsonLd`): one server-side fetch returns length-capped body
   text and whitelisted JSON-LD fields. Do not substitute a manual curl or WebFetch; truncated
   text is a bounded window, not the whole page, and an absent field is `na`, not zero.
-- **GEO evidence** → `get_geo_ledger` for a window (optional `setId`); start a capped sample
-  with `run_geo_sample` only after the free preview is accepted. Citations are the URLs the
-  answer annotated, not retrieval candidates; rates are per answer, not a visibility score.
+- **GEO evidence** → `get_geo_ledger` for a window (optional `setId`); if no prompt set exists,
+  create one with `manage_geo` `action=create_set` before sampling. Start a capped sample
+  with `run_geo_sample` only after the free preview is accepted. When a rate needs a source,
+  `get_geo_ledger` `view=answers` returns the raw answer and the URLs it annotated.
+  Citations are the URLs the answer annotated, not retrieval candidates; rates are per
+  answer, not a visibility score.
+- **Resuming a site** → `get_site` with `view=handoff` (default 7 days): the latest worklog
+  note, fix re-checks, audit/GEO runs and their evidence refs. If it reports artifacts without
+  a note, read them before changing anything. When your round ends, write a `manage_site`
+  `action=worklog` entry with evidence. Handoff is account+site scoped: a rotated or deleted
+  key does not erase it, only the account or site leaving does.
 - **Several sites** → `get_workspace` with `view=opportunities` and 1-10 `siteIds`; do not loop
   `get_workspace` `view=insights` once per site.
 - **Beyond the tools** (hundreds of URLs, scheduled work) → use the REST API described by

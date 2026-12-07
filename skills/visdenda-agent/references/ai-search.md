@@ -13,6 +13,15 @@ not proof that AI bots ignore the site.
 `get_site` with `view=crawler_gaps` adds the actionable layer: paths AI/search crawlers requested that 404/410,
 paths blocked by robots or 403, and whether robots.txt / llms.txt / sitemap.xml were fetched.
 
+## Cross-session handoff
+
+A new session should start with `get_site` `view=handoff` (or `get_workspace` `view=handoff` across
+sites): latest worklog note, fix re-checks with their `verifiedAt`/`receiptId`, and the audit and GEO
+runs in the window, each with evidence refs. It is account+site scoped, not key scoped — rotating or
+deleting a key does not erase it; the actor degrades to a short key id. If the read reports artifacts
+without a note, a previous session worked here without handing off: read the evidence before acting.
+End your round with `manage_site` `action=worklog` (each change needs an evidence ref).
+
 ## AI Overviews
 
 Google AI Overview sampling has been removed from the product. There is no AI Overview view,
@@ -20,16 +29,22 @@ research call or sample trend. Do not claim AI Overview presence, citations or c
 
 ## GEO citation ledger
 
-`get_geo_ledger` reads the site's sampled generative-engine answers for a window (7, 28 or 90
-days): one row per prompt × engine, answer count, brand-mention count, own-domain citation
-count, the cited pages and third-party domains, and recent runs. Every rate ships with its
-denominator. This is evidence, not a visibility score, Share of Model or rank inside an answer.
+`get_geo_ledger` reads the site's sampled generative-engine answers. `view=ledger` (default)
+covers a window (7, 28 or 90 days): one row per prompt × engine with answer, mention and
+own-domain citation counts, cited pages, third-party domains and recent runs, every rate with
+its denominator. It reports one of three states: `no_set` (no prompt set exists — create one
+with `manage_geo`; this is not a measurement), `no_samples` (a set exists but the window has no
+answers) or `sampled`; rates are null without samples, so an empty ledger is not 0% citations.
+`view=answers` (promptId, engine, limit) returns the raw answer, model, capture time and the
+URLs it annotated; `view=run` (runId) returns one run with its answers for status, cost and
+error. This is evidence, not a visibility score, Share of Model or rank inside an answer.
 
-`run_geo_sample` spends the account's own DataForSEO budget on a fixed prompt set. It previews
-calls and `maxCostUsd` without `confirm:true`; a confirmed run needs a unique idempotency key,
-is capped at 60 calls, and returns a run to poll through `get_geo_ledger`. A partial run keeps
-the answers it already paid for. Citations are URLs the answer annotated, not every page the
-model retrieved.
+`manage_geo` creates or edits the fixed prompt set (`action=create_set|add_prompts|archive_prompt|update_set`;
+preview until `confirm:true` with a unique idempotency key). `run_geo_sample` spends the
+account's own DataForSEO budget on that set: it previews calls and `maxCostUsd` without
+`confirm:true`; a confirmed run needs a unique idempotency key, is capped at 60 calls, and
+returns a run to poll through `get_geo_ledger`. A partial run keeps the answers it already paid
+for. Citations are URLs the answer annotated, not every page the model retrieved.
 
 ## CTR
 
