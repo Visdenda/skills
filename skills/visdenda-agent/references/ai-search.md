@@ -37,7 +37,13 @@ with `manage_geo`; this is not a measurement), `no_samples` (a set exists but th
 answers) or `sampled`; rates are null without samples, so an empty ledger is not 0% citations.
 `view=answers` (promptId, engine, limit) returns the raw answer, model, capture time and the
 URLs it annotated; `view=run` (runId) returns one run with its answers for status, cost and
-error. This is evidence, not a visibility score, Share of Model or rank inside an answer.
+error. `view=citing` (`url` or `domain`, plus `window` and optional `setId`) answers "who
+cited this page?": it scans the same window and set as the ledger and returns the matched
+answers with prompt, engine, model, capture time and the matched citation URLs, plus
+`matched` (window total) and `truncated` (the `limit` cut the returned list). A URL is
+normalized the way ingestion stores it (tracking parameters and fragment dropped), and a
+domain matches every cited URL on it. This is evidence, not a visibility score, Share of
+Model or rank inside an answer.
 
 `manage_geo` creates or edits the fixed prompt set (`action=create_set|add_prompts|archive_prompt|update_set`;
 preview until `confirm:true` with a unique idempotency key). `run_geo_sample` spends the
@@ -69,6 +75,7 @@ the title. Do not infer an AI Overview effect: no AIO samples are collected.
 - Referrals: which AI hosts sent sessions and how the previous window compares.
 - Machine files: whether robots.txt / llms.txt / markdown were read at all.
 - GEO ledger: answers, mentions, citations and cited pages, each with its sample size and date.
+- Citation drill-down: which prompts/engines/models cited a page or domain (`view=citing`), not just the count.
 
 Never claim a ranking inside an AI answer, a citation rate, or "AI traffic is down" unless the
 tool returned that exact evidence. If the plan does not include live sampling, say so.

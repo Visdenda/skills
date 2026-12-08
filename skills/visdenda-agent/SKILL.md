@@ -1,10 +1,10 @@
 ---
 name: visdenda-agent
-description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, creating or editing the fixed GEO prompt set, and which prompts make AI answers mention or cite the site, with individual sampled answers to read. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, or which prompts earn AI citations. Requires a scoped Visdenda API key."
+description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, creating or editing the fixed GEO prompt set, and which prompts make AI answers mention or cite the site, with individual sampled answers to read. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, which keywords are tracked, which page to fix next, or which prompts earn AI citations. Requires a scoped Visdenda API key."
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-07.4"
+  version: "2026-12-08.4"
 ---
 
 # visdenda-agent
@@ -37,9 +37,11 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
   `action=create_action|verify_action|analyze_article|save_inspiration|update_inspiration|run_compare|score_draft|consensus`),
   `audits:write` (`manage_audit` `action=run|import_sitemap|propose|apply|verify`; `manage_share`
   `action=share|revoke|pack|pdf|rotate`; `manage_geo`
-  `action=create_set|add_prompts|archive_prompt|update_set`), `keywords:write` (`manage_keywords`
-  `action=add|remove|enrich|import|list`), `monitoring:write` (`manage_monitoring`
-  `action=subscribe|unsubscribe|alert_rule|webhook|schedule`), `research:read`,
+  `action=create_set|add_prompts|archive_prompt|update_set`), `keywords:read` (`get_keywords`),
+  `keywords:write` (`manage_keywords` `action=add|remove|enrich|import`; write implies read),
+  `monitoring:write` (`manage_monitoring`
+  `action=subscribe|unsubscribe|alert_rule|webhook|schedule`), `research:read`
+  (`get_research`; `view=workbench` also needs `audit:read` because it reads GSC),
   `research:write` (`run_research` `tool=keywords|metrics|serp`; `run_geo_sample`).
 - The free face (`ai-crawler-readiness`) needs no key.
 - Missing key and insufficient scope both answer 401 (protocol `-32002`); do not retry
@@ -56,9 +58,13 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
 | Resuming earlier work | `get_site` with `view=handoff` — latest worklog note, fix re-checks, audit/GEO runs and their evidence refs. It is account+site scoped, so a rotated or deleted key does not erase it. Then read `view=worklog` for the full log. |
 | What happened across proposals, receipts, fixes and audits | `get_workspace` with `view=events` — account-level Loop Event log; use `since`/`cursor` for increments and re-read the linked resource before acting. |
 | An API error, scope or quota is unclear | `get_docs` with `view=docs` — search Visdenda's own docs (cited excerpts, source URLs) before asking a human. |
-| Where a finished research run is stored | `get_research` with `view=reports` — paid SERP/keyword runs land in the console's Demand → Research (also reachable from the Keywords Tools menu) for that `siteId`, scoped to the account and pageable; paid `tool=metrics` runs of any size now land there as a Keyword metrics report (10+ terms is a batch, smaller paid lookups are lookup reports); cache-hit-only runs do not create a duplicate report, and a lookup never adds candidates to the keyword set. |
-| How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage and quota counts; read the returned window. |
-| Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`; `profile=economy|balanced|thorough` trades cost for model tier, and each answer records its model. |
+| Which keywords am I tracking? | `get_keywords` (`siteId`, `limit`/`offset`) — the site's keyword rows with the `tracked` flag plus cached volume, difficulty and CPC. Zero vendor cost; no paid call. |
+| What did this query rank last time? | `get_research` with `view=serp` (`siteId`, optional `queries`) — the latest stored SERP snapshot per query with rank/URL/title/features and `fetchedAt`/`expired`. Zero vendor cost; buy a fresh snapshot with `run_research` `tool=serp` only when it is missing or too old. |
+| Where a finished research run is stored | `get_research` with `view=reports` — paid SERP/keyword runs land in the console's Demand → Research (also reachable from the Keywords Tools menu) for that `siteId`, scoped to the account and pageable; read the same stored SERP rows per query with `view=serp` before paying for a refresh; paid `tool=metrics` runs of any size now land there as a Keyword metrics report (10+ terms is a batch, smaller paid lookups are lookup reports); cache-hit-only runs do not create a duplicate report, and a lookup never adds candidates to the keyword set. Read rows with `view=report` (filters: minVolume/maxKd/intent/include/exclude/seed; `format=csv` for the full filtered document). |
+| Which page should I write or fix next? | `get_research` with `view=workbench` (`siteId`, optional `reportId`, `window=28|90`) — joins the latest keyword report with GSC query×page rows and returns one row per keyword: current page, position, impressions, action (improve existing / create page / monitor / consolidate), deterministic score and reason. Needs both `research:read` and `audit:read`; zero vendor cost. |
+| What changed since the last research run? | `get_research` with `view=compare` (`reportId` + `baselineReportId`) — added/removed/changed keyword or SERP rows. |
+| How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage, quota counts, 30-day research spend, spend by site and by tool (SERP / keyword ideas / keyword metrics), and the per-call budget. |
+| Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. Drill into a cited page/domain with `view=citing` (`url` or `domain`, same window/set) to see which prompts, engines and models cited it. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`; `profile=economy|balanced|thorough` trades cost for model tier, and each answer records its model. |
 | Setting up or changing what gets measured | `manage_geo` `action=create_set|add_prompts|archive_prompt|update_set` — edit the fixed prompt set under `audits:write`; each action previews until `confirm:true` with an idempotency key. |
 
 ## Before any site work
@@ -104,7 +110,9 @@ Choose the smallest surface that answers the question; do not walk the whole too
   engine; a rejected pin fails that engine rather than switching silently. `country` localizes
   web search on ChatGPT/Claude/Perplexity; Gemini uses the vendor default region. When a rate needs
   a source, `get_geo_ledger` `view=answers` returns
-  the raw answer and the URLs it annotated.
+  the raw answer and the URLs it annotated, and `view=citing` (`url` or `domain`) returns
+  every answer in the same window and set that cited that page, with prompt, engine, model
+  and the matched URLs.
   Citations are the URLs the answer annotated, not retrieval candidates; rates are per
   answer, not a visibility score.
 - **Resuming a site** → `get_site` with `view=handoff` (default 7 days): the latest worklog
@@ -112,6 +120,13 @@ Choose the smallest surface that answers the question; do not walk the whole too
   a note, read them before changing anything. When your round ends, write a `manage_site`
   `action=worklog` entry with evidence. Handoff is account+site scoped: a rotated or deleted
   key does not erase it, only the account or site leaving does.
+- **Keyword research → page decision** → estimate with `get_research` `view=estimate`
+  (same args as the run; cost range, not a single point), run `run_research`
+  `tool=keywords` with `match` and the quality filters, then `get_research`
+  `view=workbench` to map each keyword to improve existing / create page / monitor /
+  consolidate, with the page and GSC position. Filter rows with `view=report` (minVolume/maxKd/intent/
+  include/exclude/seed) or export `format=csv`; compare two runs with `view=compare`.
+  `confirm:true` does not need a hand-written idempotencyKey — the preview returns one.
 - **Several sites** → `get_workspace` with `view=opportunities` and 1-10 `siteIds`; do not loop
   `get_workspace` `view=insights` once per site.
 - **Beyond the tools** (hundreds of URLs, scheduled work) → use the REST API described by
@@ -144,7 +159,9 @@ work in a browser.
 - Prefer bundled reads over per-dimension calls: `get_workspace` (`view=insights`),
   `get_workspace` (`view=opportunities`), `get_page` (`view=evidence`),
   `get_site` (`view=status`), `get_gsc` (`view=weekly_report`),
-  `get_page` (`view=report`).
+  `get_page` (`view=report`), `get_keywords` (the tracked set before enrichment).
+- `get_research` `view=serp` is zero-cost: read the stored snapshot before buying a fresh
+  `run_research` `tool=serp`. A stored row is a dated measurement, not a live rank.
 - Never fan out the same view: do not send several calls of one view in parallel (or loop it
   site by site / page by page). Read wide once, then filter locally: pass 1-10 `siteIds` to
   `get_workspace` (`view=opportunities`), a larger `limit` before paging, and `pages` (up
@@ -154,6 +171,11 @@ work in a browser.
   evaluated. `get_gsc` `view=queries`/`pages` return a window, not the whole table: filter
   first, page with `offset`, and read `matched`/`hasMore`/`coverage`; `view=export` writes the
   filtered window to a 7-day URL instead of putting thousands of rows in context.
+- `get_research` `view=workbench` is one GSC matrix read for the whole keyword report; do not
+  call it once per keyword. Filter the report (`minVolume`/`maxKd`/`intent`/`seed`) before
+  paging, and use `format=csv` when the caller needs the full document rather than context rows.
+- `get_gsc` `view=striking_distance` is an alias of the quick-wins view (position 5-20, zero cost);
+  use it before buying SERP data for the same queries.
 - `get_workspace` `view=opportunities` pages the same ranking with `offset`; `total`/`hasMore`
   say whether the first page is the whole backlog.
 - After two failed reads of the same source, report the gap instead of retrying: name the source

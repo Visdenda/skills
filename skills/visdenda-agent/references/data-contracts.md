@@ -38,8 +38,12 @@
 - GSC live reads have a separate daily budget. When it is exhausted, fall back to archived data
   or mark the type not evaluated.
 - Research tools that call a paid provider require `get_research` with `view=estimate` first;
-  report the
-  estimate and wait for confirmation. Cached results should be reused, not re-purchased.
+  report the cost range (vendor task-fee floor to limit ceiling) and wait for confirmation.
+  Cached results should be reused, not re-purchased. `confirm:true` does not need a
+  hand-written idempotencyKey: the preview returns `suggestedIdempotencyKey`, and the server
+  derives the same key from the same args when it is omitted.
+- `get_keywords` and `get_research` `view=reports|report|serp` are zero-vendor reads: never
+  preflight them as paid calls or skip them to "save" a research budget.
 
 ## Writes
 

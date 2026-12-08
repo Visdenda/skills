@@ -62,10 +62,19 @@ target, say so; never substitute a different domain.
 ## Paid research boundary
 
 `get_research` `view=estimate` first, then `run_research` `tool=keywords`,
-`tool=metrics` or `tool=serp` with the account's own DataForSEO key. Pass `siteId` for
-`keywords`/`serp` when the credential is site-scoped; every run returns a `reportId` and
-row-level text, and `get_research` `view=report` paginates those rows. Show the estimate and
-wait for confirmation; a snapshot is not a rank tracker. `get_competitor` `view=topics`
+`tool=metrics` or `tool=serp` with the account's own DataForSEO key. Before any paid SERP
+call, read the latest stored snapshot with `get_research` `view=serp` (zero vendor cost);
+buy only when it is missing or too old. The estimate returns a
+cost range (vendor task fee floor, limit ceiling), not a single point. Pass `siteId` for
+`keywords`/`serp` when the credential is site-scoped; an account-level key with one verified
+site defaults to it. Every run returns a `reportId` and row-level text; `confirm:true` runs
+without a hand-written idempotencyKey (the preview returns one). Filter report rows with
+`get_research` `view=report` (minVolume/maxKd/intent/include/exclude/seed) or export
+`format=csv`; compare two runs with `view=compare`. For the decision itself, use
+`get_research` `view=workbench`: it joins the keyword report with GSC query×page rows and
+returns the page, position, action and deterministic score per keyword (needs `audit:read`).
+SERP rows carry the real destination URL and domain, not the Google redirect. Show the estimate
+and wait for confirmation; a snapshot is not a rank tracker. `get_competitor` `view=topics`
 clusters analyzed articles by shared keywords and `get_competitor` `view=inspirations`
 lists saved articles (with `limit`/`offset`/`status`); saving inspiration is not publishing.
 
