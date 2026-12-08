@@ -19,35 +19,44 @@ target, say so; never substitute a different domain.
 - `get_competitor` `view=changes` — new/removed/lastmod/content changes in a day window.
 - `get_competitor` `view=gaps` — competitor pages with no equivalent own page, lowest
   similarity first.
-- `get_competitor` `view=rank` and `view=discovery` — the latest keyword compare: positions
-  per keyword, candidates in your tracked keywords' top 10, and capped stored SERP evidence
-  (top URLs, PAA questions, features). Both are na until a compare run exists.
+- `get_competitor` `view=rank` and `view=discovery` — the latest keyword compare plus the
+  site's stored research SERP snapshots: positions per keyword, candidate domains
+  (each candidate's `sources`/`sampleUrls` say which evidence it came from), and capped
+  stored SERP evidence (top URLs, PAA questions, features). `view=discovery` works from
+  `run_research` `tool=serp` snapshots even before any tracked keyword or compare run.
 
 ## Full closed loop: observe → measure → attribute → act → verify → account
 
 1. **Observe**: `get_competitor` `view=brief`, then `view=feed` (and `view=changes` if you
    need the dated event list). If the feed is empty because no signatures exist, say the
    baseline is missing rather than claiming there are no gaps.
-2. **Measure SERP**: run `manage_competitor` `action=run_compare` on the owned site
+2. **Measure SERP**: run `run_research` `tool=serp` for the queries you care about (paid,
+   real destination URLs), or `manage_competitor` `action=run_compare` on the owned site
    (`rankKeywordIds`/`rankCompetitorIds`; paid DataForSEO SERP, `confirm:false` previews,
    `confirm:true` commits with a unique `idempotencyKey` and `maxCostUsd`). Before any paid
    call, `get_research` `view=estimate` shows the estimate; wait for confirmation and reuse
-   cached results. Then read `get_competitor` `view=rank` and `view=discovery`. If no run
-   exists, do not invent positions: the next action is `manage_competitor` `action=run_compare`.
+   cached results. Then read `get_competitor` `view=rank` and `view=discovery`; discovery
+   also reads stored research SERP snapshots, so a new site can find candidates before it has
+   tracked keywords. Promote a candidate with `manage_competitor` `action=add_target`
+   (`siteId` + bare `domain`; preview, then confirm:true + idempotencyKey).
 3. **Attribute gaps**: read `get_competitor` `view=gaps` and the rank rows' SERP evidence. A
    new competitor page is an observation, not an inference; map it to a query, intent and funnel
    stage you already serve or want to serve. Decide whether it is a missing page, a weaker page
    or a different format. Use `get_page` `view=report` / `get_gsc` `view=queries` on the
-   affected own page, and `get_competitor` `view=article` for a cached analysis. For a page
-   that matters, `manage_competitor` `action=analyze_article` fetches and indexes it;
-   `action=consensus` and `action=score_draft` work from that cached evidence and never buy
-   SERP data. If the competitor page is thin or off-strategy, say so instead of manufacturing a
-   task.
+   affected own page, and `get_competitor` `view=article` for a cached analysis or
+   `view=articles` to list analyzed competitor pages (core keyword, angle, word count). For a
+   page that matters, `manage_competitor` `action=analyze_article` fetches and indexes it;
+   `action=analyze_gaps` batch-analyzes up to 5 uncovered pages. `action=consensus` and
+   `action=score_draft` work from that cached evidence and never buy SERP data. If the
+   competitor page is thin or off-strategy, say so instead of manufacturing a task.
 4. **Create work**: `manage_competitor` `action=create_action` with explicit
    `siteId` (owned parent), `competitorSiteId`, `competitorUrl`, optional `ownUrl`,
    `actionType` and `keywordIds`. The brief is built deterministically from observed evidence;
-   do not pass generated fix prose. CMS writes for audit findings go through
-   `manage_audit` `action=apply` and `action=verify` — they are a different loop.
+   do not pass generated fix prose. For a page you will write, use `manage_content`
+   `action=propose` (new_page|refresh; targetSlug/title/outline/targetQueries; optional
+   sourceRef) then `action=draft` and `action=check`; approve/reject/publish stay in the
+   console. CMS writes for audit findings go through `manage_audit` `action=apply` and
+   `action=verify` — they are a different loop.
 5. **Verify**: `manage_competitor` `action=verify_action` re-runs the deterministic coverage
    check for a work order. It reports covered/partial/gap, and target_missing or fetch_failed as
    explicit failures — never treat those as success. `get_competitor` `view=work_orders`
@@ -73,10 +82,13 @@ without a hand-written idempotencyKey (the preview returns one). Filter report r
 `format=csv`; compare two runs with `view=compare`. For the decision itself, use
 `get_research` `view=workbench`: it joins the keyword report with GSC query×page rows and
 returns the page, position, action and deterministic score per keyword (needs `audit:read`).
-SERP rows carry the real destination URL and domain, not the Google redirect. Show the estimate
-and wait for confirmation; a snapshot is not a rank tracker. `get_competitor` `view=topics`
-clusters analyzed articles by shared keywords and `get_competitor` `view=inspirations`
-lists saved articles (with `limit`/`offset`/`status`); saving inspiration is not publishing.
+Without GSC it returns `coldStart: true` rows ranked by volume × KD × intent (create_page /
+monitor), not an empty answer. SERP rows carry the real destination URL and domain, not the
+Google redirect (old snapshots are resolved on read; `urlUnresolved` marks a failed decode).
+Show the estimate and wait for confirmation; a snapshot is not a rank tracker.
+`get_competitor` `view=topics` clusters analyzed articles by shared keywords and
+`get_competitor` `view=inspirations` lists saved articles (with `limit`/`offset`/`status`);
+saving inspiration is not publishing.
 
 ## Report
 

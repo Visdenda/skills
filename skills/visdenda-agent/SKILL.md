@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-08.4"
+  version: "2026-12-08.5"
 ---
 
 # visdenda-agent
@@ -61,8 +61,12 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
 | Which keywords am I tracking? | `get_keywords` (`siteId`, `limit`/`offset`) — the site's keyword rows with the `tracked` flag plus cached volume, difficulty and CPC. Zero vendor cost; no paid call. |
 | What did this query rank last time? | `get_research` with `view=serp` (`siteId`, optional `queries`) — the latest stored SERP snapshot per query with rank/URL/title/features and `fetchedAt`/`expired`. Zero vendor cost; buy a fresh snapshot with `run_research` `tool=serp` only when it is missing or too old. |
 | Where a finished research run is stored | `get_research` with `view=reports` — paid SERP/keyword runs land in the console's Demand → Research (also reachable from the Keywords Tools menu) for that `siteId`, scoped to the account and pageable; read the same stored SERP rows per query with `view=serp` before paying for a refresh; paid `tool=metrics` runs of any size now land there as a Keyword metrics report (10+ terms is a batch, smaller paid lookups are lookup reports); cache-hit-only runs do not create a duplicate report, and a lookup never adds candidates to the keyword set. Read rows with `view=report` (filters: minVolume/maxKd/intent/include/exclude/seed; `format=csv` for the full filtered document). |
-| Which page should I write or fix next? | `get_research` with `view=workbench` (`siteId`, optional `reportId`, `window=28|90`) — joins the latest keyword report with GSC query×page rows and returns one row per keyword: current page, position, impressions, action (improve existing / create page / monitor / consolidate), deterministic score and reason. Needs both `research:read` and `audit:read`; zero vendor cost. |
+| Which page should I write or fix next? | `get_research` with `view=workbench` (`siteId`, optional `reportId`, `window=28|90`) — joins the latest keyword report with GSC query×page rows and returns one row per keyword: current page, position, impressions, action (improve existing / create page / monitor / consolidate), deterministic score and reason. Without GSC it returns `coldStart: true` rows ranked by volume × KD × intent. Needs both `research:read` and `audit:read`; zero vendor cost. |
 | What changed since the last research run? | `get_research` with `view=compare` (`reportId` + `baselineReportId`) — added/removed/changed keyword or SERP rows. |
+| Who is competing on these queries, and can I add them? | `get_competitor` with `view=discovery` — candidates from the latest keyword compare plus the site's stored research SERP snapshots (`sources`/`sampleUrls` say which evidence); promote one with `manage_competitor` `action=add_target` (`siteId` + bare `domain`, preview then `confirm:true` + idempotency key). |
+| Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
+| Where do I turn that into a content plan? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef) → `action=draft` → `action=check`; read with `get_page` `view=content` or `get_workspace` `view=content`. approve/reject/publish stay in the console. |
+| Is the site indexed, and can I trigger a check? | `get_site` `view=index` (latest job + daily quota) and `manage_site` `action=index` (`source=sitemap|audit|urls`; preview then confirm + idempotency). |
 | How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage, quota counts, 30-day research spend, spend by site and by tool (SERP / keyword ideas / keyword metrics), and the per-call budget. |
 | Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. Drill into a cited page/domain with `view=citing` (`url` or `domain`, same window/set) to see which prompts, engines and models cited it. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`; `profile=economy|balanced|thorough` trades cost for model tier, and each answer records its model. |
 | Setting up or changing what gets measured | `manage_geo` `action=create_set|add_prompts|archive_prompt|update_set` — edit the fixed prompt set under `audits:write`; each action previews until `confirm:true` with an idempotency key. |
@@ -122,11 +126,16 @@ Choose the smallest surface that answers the question; do not walk the whole too
   key does not erase it, only the account or site leaving does.
 - **Keyword research → page decision** → estimate with `get_research` `view=estimate`
   (same args as the run; cost range, not a single point), run `run_research`
-  `tool=keywords` with `match` and the quality filters, then `get_research`
-  `view=workbench` to map each keyword to improve existing / create page / monitor /
-  consolidate, with the page and GSC position. Filter rows with `view=report` (minVolume/maxKd/intent/
+  `tool=keywords` with `match` and the quality filters (including `minRelevance`, default 45),
+  then `get_research` `view=workbench` to map each keyword to improve existing / create page /
+  monitor / consolidate, with the page and GSC position; without GSC it returns `coldStart` rows
+  ranked by volume × KD × intent. Filter rows with `view=report` (minVolume/maxKd/intent/
   include/exclude/seed) or export `format=csv`; compare two runs with `view=compare`.
   `confirm:true` does not need a hand-written idempotencyKey — the preview returns one.
+- **Competitor → content plan** → `get_competitor` `view=discovery` (keyword compare + stored
+  research SERP), `manage_competitor` `action=add_target`, then `action=analyze_gaps` /
+  `view=articles`; use `action=consensus` and `action=score_draft` for coverage evidence, then
+  `manage_content` `action=propose|draft|check`. approve/reject/publish stay in the console.
 - **Several sites** → `get_workspace` with `view=opportunities` and 1-10 `siteIds`; do not loop
   `get_workspace` `view=insights` once per site.
 - **Beyond the tools** (hundreds of URLs, scheduled work) → use the REST API described by
