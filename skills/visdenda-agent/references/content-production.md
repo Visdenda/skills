@@ -85,6 +85,15 @@ clusters, proposals and existing/new page counts. It is read-only and needs no c
 the workbench rows to decide improve existing vs create page before proposing. The plan is a
 projection, not approval, and an empty plan is not a reason to invent demand.
 
+## Orders
+
+`get_site` `view=content_orders` reads the content work-order and internal-link-order
+backlogs (rows capped at 50, with total and truncated flags). Queue them with
+`manage_content` `action=queue_work_orders` or `action=queue_link_orders`; both are
+preview-first and idempotent. Execute or dismiss a work order with `action=run_work_order` or
+`action=dismiss_work_order`. Applying or reverting a link order writes CMS page bodies, so
+those stay in the console, like approve/publish.
+
 ## Outcome after publish
 
 `get_page` `view=content_outcome` (`proposalId`) reads the T+28/56 windows with controls when
