@@ -31,9 +31,11 @@ information gain, duplicate threshold).
 Content is not a new page by default. A query that already has a page is a refresh,
 consolidation or internal-link task first. If a competitor page triggered this work, start
 with `get_competitor` `view=opportunities`: its cluster carries `coverageState`,
-`demand`, `fit`, `differentiation` and `nextAction`. Follow the action — create_brief
-for absent/thin, refresh for partial, consolidate for a near-duplicate, watch for owned, and
-analyze when the own baseline is not ready. Do not turn every competitor page into a new page.
+`demand`, `fit`, `differentiation`, `priority` and `nextAction`. Follow the action —
+create_brief for absent/thin, refresh for partial, consolidate for a near-duplicate, watch for
+owned. When `coverageState=unknown`, the action is still create_brief but mark it coverage
+unchecked; a missing baseline is not proof that no page exists. Do not turn every competitor
+page into a new page.
 
 1. `get_research` `view=workbench` — one row per keyword with its current page, position and
    action (`improve_existing` / `create_page` / `monitor` / `consolidate`). Follow that
@@ -62,7 +64,10 @@ improve_existing/consolidate, and the outline does not repeat an existing page's
    it with `get_page` `view=content`; its `coverage` questions, information-gain gaps and
    `acceptance` bounds are the writing target. A competitor-sourced brief also carries a
    `competitor` block (domain, angle, questions, sections to add) and merges those questions
-   into `coverage`/outline, so the draft gate checks them.
+   into `coverage`/outline, so the draft gate checks them. If the proposal has
+   `briefContext` (audience/thesis/proofAssets/comparisonCriteria/language), the brief exposes
+   it as `authorContext`; use that proof and those comparison columns instead of inventing
+   product claims. Never copy the competitor body; use it only as evidence.
 3. `manage_content` `action=draft` with the body — appends a draft version and returns the
    deterministic checks. Submit a new version instead of editing in place.
 4. `get_page` `view=content_check` — re-run the gate on the latest draft (or a supplied

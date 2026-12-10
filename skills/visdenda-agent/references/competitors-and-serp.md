@@ -12,11 +12,13 @@ hang off a parent owned site; a key can only read sites granted to it. For `get_
 competitors under it, optionally narrowed with `competitorDomain`). If the key cannot see a
 target, say so; never substitute a different domain.
 
-- `get_competitor` `view=opportunities` — topic clusters ranked by coverage, demand
-  evidence, business fit, differentiation and effort. Read this before picking single pages:
-  `coverageState` says whether the topic is absent, thin, partial, a near-duplicate or already
-  owned; `nextAction` says create_brief, refresh, consolidate, watch or analyze. A missing
-  GSC/keyword/SERP row is reported as unverified and keeps a baseline score, not zero.
+- `get_competitor` `view=opportunities` — topic clusters ranked by priority (0–100) from
+  coverage, demand evidence, business fit, differentiation and effort. Read this before
+  picking single pages: `coverageState` says whether the topic is absent, thin, partial, a
+  near-duplicate or already owned; `nextAction` says create_brief, refresh, consolidate or
+  watch. `readiness.blockers` names missing baseline/profile/demand inputs; items missing both
+  coverage and demand are `scored=false` and must not be presented as 0-priority. A missing
+  GSC/keyword/SERP row is reported as unverified and keeps a baseline, not zero.
 - `get_competitor` `view=brief` — deterministic 30-day brief: new page counts, coverage,
   themes, top gaps and publishing pace. Use it for pace and recent changes, then
   `view=opportunities` for the decision.
