@@ -65,10 +65,10 @@ to evidence, not a checklist.
 | Which competitor topic should we write next? | `get_competitor` with `view=opportunities` — topic clusters ranked by a 0–100 priority from coverage, demand evidence, business fit, differentiation and effort, each with `nextAction` (create_brief / refresh / consolidate / watch). Read `readiness.blockers` first; items with neither coverage nor demand are `scored=false` and must not be shown as zero-priority. Unverified demand keeps a low baseline, not zero demand. `view=gaps` is only the page-level near-duplicate check. |
 | Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
 | Drafting, refreshing or rewriting an article | `get_site` with `view=content_profile` — tone, structure, audience, do/don't and citation policy; `state=missing` never blocks reads. `view=content_profile_suggest` returns deterministic style metrics from up to 4 own-site pages. Then read the proposal, latest brief and draft with `get_page` `view=content`. Load the `content-production` reference before writing. |
-| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief) → `action=draft`; approve/reject/publish stay in the console. |
+| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief) → `action=draft`; approve/reject/publish/verify/close/reopen stay in the console. |
 | Check a draft before human review | `get_page` with `view=content_check` — deterministic duplicate, cannibalism, outline and question checks on the latest draft or a supplied body; no write. |
 | What is planned for this month? | `get_site` with `view=content_plan` (optional `month=YYYY-MM`) — clusters, proposals and existing/new page counts; a projection, not an approval. |
-| Did a published article move the needle? | `get_page` with `view=content_outcome` (`proposalId`) — T+28/56 windows and control pages when available; read-only. |
+| Did a published article move the needle? | `get_page` with `view=content_outcome` (`proposalId`) — T+28/56 machine windows and control pages when available; read-only. `measure=page_demand` reads page impressions; `measure=query_landing` reads query landing-page competition (leader/non-leader share) with the `cannibalization` block (query, baseline, both windows, reduction, reason) — report that evidence, never recompute from page impressions. `observing`/missing/`insufficient` (no data or unpaid) is not failure. |
 | Is this a new page or a refresh of an existing one? | `get_research` `view=workbench` gives the per-keyword action (improve existing / create page / monitor / consolidate), then `get_gsc` `view=query_coverage` shows the URL Google already associates with the intent. Read the `content-production` reference before opening a proposal. |
 | Is the site indexed, and can I trigger a check? | `get_site` `view=index` (latest job + daily quota) and `manage_site` `action=index` (`source=sitemap|audit|urls`; preview then confirm + idempotency). |
 | How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage, quota counts, 30-day research spend, spend by site and by tool (SERP / keyword ideas / keyword metrics), and the per-call budget. |
@@ -142,8 +142,8 @@ Choose the smallest surface that answers the question; do not walk the whole too
   stored research SERP), `manage_competitor` `action=add_target`, `action=analyze_gaps` /
   `view=articles`; use `action=consensus` and `action=score_draft` for coverage evidence, then
   `manage_content` `action=propose` (pass the competitor `sourceRef`), `action=brief` and
-  `action=draft`; check the draft with `get_page` `view=content_check`. approve/reject/publish
-  stay in the console.
+  `action=draft`; check the draft with `get_page` `view=content_check`. approve/reject/publish/
+  verify/close/reopen stay in the console.
 - **Several sites** → `get_workspace` with `view=opportunities` and 1-10 `siteIds`; do not loop
   `get_workspace` `view=insights` once per site.
 - **Beyond the tools** (hundreds of URLs, scheduled work) → use the REST API described by
@@ -278,6 +278,19 @@ blocks reads; `view=content_profile_suggest` samples deterministic metrics), `ge
 the deterministic draft gate, `get_site` `view=content_plan` for the month and `get_page`
 `view=content_outcome` for T+28/56. The brief does not embed the style profile: the profile
 guides the agent writing the body, while brief acceptance stays deterministic.
+
+Content lifecycle: creating a proposal claims its source, so read the site's proposals and
+`lifecycle.doNotRepropose` before proposing and never re-propose a claimed or closed intent —
+for a cannibalization query that means no new work item while its proposal is
+`observing` or `closed`. The agent proposes and drafts only; approve, reject, publish, verify,
+close and reopen happen in the console. Publish is not verified: `implementation` comes from a
+machine recheck, and the T+28/T+56 `outcome` is a machine fact — report its stage, dueAt and
+dataThrough, never claim success. When `measure=query_landing`, report the query,
+qualifying pages baseline→window, leader/non-leader share, reduction and reason from the
+`cannibalization` block; never recompute the verdict from page impressions and never call
+partial/captured success yourself. `insufficient` means no data or unpaid access, not failure.
+If the human says a fix already shipped outside a proposal, ask them to record it in the console
+(or dismiss the source) instead of proposing again.
 
 ## References
 
