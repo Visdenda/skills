@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-10.1"
+  version: "2026-12-10.2"
 ---
 
 # visdenda-agent
@@ -32,7 +32,7 @@ to evidence, not a checklist.
 ## Auth
 
 - Header: `Authorization: Bearer <YOUR_API_KEY>` (admin-issued; plaintext shown once).
-- Tool → scope: `get_docs` needs any authenticated key. `audit:read` covers
+- Tool → scope: `get_agent_skill` and `search_docs` need any authenticated key. `audit:read` covers
   `get_workspace`, `get_site`, `get_page`, `get_gsc`, `get_audit`, `get_geo_ledger` and
   `inspect_url` (`get_research` `view=workbench` also needs it). `sites:read` covers
   `get_competitor`; `research:read` covers `get_research`; `keywords:read` covers
@@ -55,7 +55,7 @@ to evidence, not a checklist.
 | Run history or a delta | `get_site` with `view=status` — runs, changes and GSC in one read. |
 | Resuming earlier work | `get_site` with `view=handoff` — latest worklog note, fix re-checks, audit/GEO runs and their evidence refs. It is account+site scoped, so a rotated or deleted key does not erase it. Then read `view=worklog` for the full log. |
 | What happened across proposals, receipts, fixes and audits | `get_workspace` with `view=events` — account-level Loop Event log; use `since`/`cursor` for increments and re-read the linked resource before acting. |
-| An API error, scope or quota is unclear | `get_docs` with `view=docs` — search Visdenda's own docs (cited excerpts, source URLs) before asking a human. |
+| An API error, scope or quota is unclear | `search_docs` (`q`) — search Visdenda's own docs (cited excerpts, source URLs) before asking a human. |
 | Which keywords am I tracking? | `get_keywords` (`siteId`, `limit`/`offset`) — the site's keyword rows with the `tracked` flag plus cached volume, difficulty and CPC. Zero vendor cost; no paid call. |
 | What did this query rank last time? | `get_research` with `view=serp` (`siteId`, optional `queries`) — the latest stored SERP snapshot per query with rank/URL/title/features and `fetchedAt`/`expired`. Zero vendor cost; buy a fresh snapshot with `run_research` `tool=serp` only when it is missing or too old. |
 | Where a finished research run is stored | `get_research` with `view=reports` — paid SERP/keyword runs land in the console's Demand → Research (also reachable from the Keywords Tools menu) for that `siteId`, scoped to the account and pageable; read the same stored SERP rows per query with `view=serp` before paying for a refresh; paid `tool=metrics` runs of any size now land there as a Keyword metrics report (10+ terms is a batch, smaller paid lookups are lookup reports); cache-hit-only runs do not create a duplicate report, and a lookup never adds candidates to the keyword set. Read rows with `view=report` (filters: minVolume/maxKd/intent/include/exclude/seed; `format=csv` for the full filtered document). |
@@ -154,8 +154,8 @@ Choose the smallest surface that answers the question; do not walk the whole too
 
 Load the matching reference before the first task-specific call; do not load all
 11. In MCP, read one with `resources/read` on
-`visdenda://skills/visdenda-agent/references/<slug>.md`, or call `get_docs` with
-`{"view":"skill","reference":"<slug>"}` when the client only exposes tools. The web links below
+`visdenda://skills/visdenda-agent/references/<slug>.md`, or call `get_agent_skill` with
+`{"reference":"<slug>"}` when the client only exposes tools. The web links below
 work in a browser.
 
 | Task | Read this reference first | First call |

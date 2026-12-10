@@ -123,7 +123,7 @@ permutations.
 ## Drill down
 
 - Page-level story → `get_page` for search, sessions, AI fetches, index verdict,
-  findings and CWV in one read.
+  findings and lab CWV in one read.
 - Query-level story → `get_gsc` with `view=queries` for clicks, impressions, CTR, position and deltas.
 - Page list → `get_gsc` with `view=pages`; use the deltas to separate growth, decline and new pages.
 - Page traffic vs search → `get_page` joins GSC clicks/position, sessions, AI crawler

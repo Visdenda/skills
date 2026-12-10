@@ -4,7 +4,7 @@ description: "Verify that AI crawlers and assistants can actually reach and read
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP; no credentials.
 metadata:
-  version: "2026-11-28.2"
+  version: "2026-12-10.1"
 ---
 
 # ai-crawler-readiness
@@ -56,7 +56,7 @@ metadata:
    `focus=sitemap` or `focus=llms` for one document each; `includeFull` adds /llms-full.txt
    and `checks` narrows agent probes. Every finding carries a fix. It writes no report and
    does not spend the daily scan quota: use it for repeated checks while fixing.
-2. `visdenda_scan_page` — the full one-page scan when you need a durable result: 20+ checks,
+2. `visdenda_scan_page` — the full one-page scan when you need a durable result: up to 30 checks,
    a grade, all failing or warning findings with an official source, and a seven-day report
    link. It writes a report and spends one of the three daily scans; pass `compareTo` with a
    previous `scanId` to get a before/after diff.

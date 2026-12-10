@@ -8,7 +8,7 @@
 - `visdenda_check_page` with `focus=signals` (the default) — one URL, five focused
   signals: canonical, noindex, meta preview, hreflang and structured data. No report and
   no scan quota: use it for repeated checks while fixing something.
-- `visdenda_scan_page` — 20+ checks in one pass, a grade, every failing/warning finding
+- `visdenda_scan_page` — up to 30 checks in one pass, a grade, every failing/warning finding
   with its fix, and a seven-day report link. It consumes one of the three daily scans, so
   do not re-scan after a one-line change; re-check the specific signal instead.
 

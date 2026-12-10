@@ -5,7 +5,7 @@
 
 ## Start from the parent site, then drill into a competitor
 
-Load the skill once with `get_docs` `view=skill` if you have not already. Competitor sites
+Load the skill once with `get_agent_skill` if you have not already. Competitor sites
 hang off a parent owned site; a key can only read sites granted to it. For `get_competitor`
 `view=brief`, pass your own parent site id. For `view=changes`, `view=feed` and
 `view=gaps`, pass either a competitor site id (one target) or your own site id (all visible
