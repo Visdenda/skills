@@ -54,9 +54,10 @@ target, say so; never substitute a different domain.
    `actionType` and `keywordIds`. The brief is built deterministically from observed evidence;
    do not pass generated fix prose. For a page you will write, use `manage_content`
    `action=propose` (new_page|refresh; targetSlug/title/outline/targetQueries; optional
-   sourceRef) then `action=draft` and `action=check`; approve/reject/publish stay in the
-   console. CMS writes for audit findings go through `manage_audit` `action=apply` and
-   `action=verify` — they are a different loop.
+   sourceRef) then `action=brief` and `action=draft`; check the draft with `get_page`
+   `view=content_check`. approve/reject/publish stay in the console. CMS writes for audit
+   findings go through `manage_audit` `action=apply` and `action=verify` — they are a different
+   loop.
 5. **Verify**: `manage_competitor` `action=verify_action` re-runs the deterministic coverage
    check for a work order. It reports covered/partial/gap, and target_missing or fetch_failed as
    explicit failures — never treat those as success. `get_competitor` `view=work_orders`

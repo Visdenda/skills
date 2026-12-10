@@ -110,8 +110,8 @@ problem. AI Overview samples are no longer available, so do not infer an AIO eff
   and it avoids competing with yourself.
 - Distinct intent with its own SERP and its own demand → new page.
 
-Start with `get_gsc` `view=striking_distance` (the quick-wins view, zero cost) for queries at
-positions 5-20, then `get_research` `view=workbench` to join a keyword report with GSC query×page
+Start with `get_gsc` `view=quick_wins` (zero cost) for queries at positions 5-20, then
+`get_research` `view=workbench` to join a keyword report with GSC query×page
 rows: each row names the current page, position and action (improve existing, create page,
 monitor, consolidate). Check `get_research` `view=serp` for the query's latest stored results
 first (zero vendor cost); buy `run_research` `tool=serp` only when no snapshot exists or it is

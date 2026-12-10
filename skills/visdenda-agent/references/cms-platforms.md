@@ -46,9 +46,9 @@ preview confirms meta/canonical/robots before anything is written.
   not a ranking or traffic result. For the served body text or whitelisted JSON-LD, read the page
   with `inspect_url` `view=body` (`url`, optional `maxChars`/`includeJsonLd`) instead of a
   manual fetch; a truncated body or missing field is a bounded/`na` read, not a confirmed live
-  value. Use the 28-day outcome window for the effect. Cite the
-  receipt as proof: `get_workspace` with `view=receipt` (`publicationId`) returns applied
-  fields, live state, watch and share status; `view=receipts` finds recent receipts.
+  value. Use the 28-day outcome window for the effect. Cite the receipt as proof:
+  `get_workspace` with `view=receipts` (optional `publicationId` for one detail) returns
+  applied fields, live state, watch and share status.
 - If `canRollback` is false, do not promise a rollback; keep the before/after values in the
   report.
 

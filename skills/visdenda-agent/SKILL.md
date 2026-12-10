@@ -1,10 +1,10 @@
 ---
 name: visdenda-agent
-description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, creating or editing the fixed GEO prompt set, and which prompts make AI answers mention or cite the site, with individual sampled answers to read. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, which keywords are tracked, which page to fix next, or which prompts earn AI citations. Requires a scoped Visdenda API key."
+description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, creating or editing the fixed GEO prompt set, and which prompts make AI answers mention or cite the site, with individual sampled answers to read. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, which keywords are tracked, which page to fix next, which prompts earn AI citations, or when drafting or refreshing an article, matching the site's writing style, or planning next month's content. Requires a scoped Visdenda API key."
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-09.2"
+  version: "2026-12-10.1"
 ---
 
 # visdenda-agent
@@ -18,7 +18,9 @@ metadata:
 
 The user's own site needs SEO analysis, a fix decision, or a verified outcome: search
 performance, indexing, technical findings, content decay, AI-crawler visibility, GEO
-citations, or a competitor gap. Tie the answer to evidence, not a checklist.
+citations, or a competitor gap. It also covers content production: drafting or refreshing an
+article, matching the site's writing style, and planning next month's content. Tie the answer
+to evidence, not a checklist.
 
 ## Do not use
 
@@ -30,22 +32,18 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
 ## Auth
 
 - Header: `Authorization: Bearer <YOUR_API_KEY>` (admin-issued; plaintext shown once).
-- Any authenticated key may call `get_docs` (`view=skill` / `view=docs`); other tools need one
-  of `rules:read` (`get_rule`), `audit:read` (`get_workspace` `view=sites|insights|opportunities|events|receipts|usage`,
-  `get_site`, `get_page`, `get_gsc`, `get_audit`, `get_geo_ledger`, `inspect_url`), `sites:read` (`get_competitor`),
-  `sites:write` (`manage_site` `action=add|verify|profile|watch|worklog`; `manage_competitor`
-  `action=create_action|verify_action|analyze_article|save_inspiration|update_inspiration|run_compare|score_draft|consensus`),
-  `audits:write` (`manage_audit` `action=run|import_sitemap|propose|apply|verify`; `manage_share`
-  `action=share|revoke|pack|pdf|rotate`; `manage_geo`
-  `action=create_set|add_prompts|archive_prompt|update_set`), `keywords:read` (`get_keywords`),
-  `keywords:write` (`manage_keywords` `action=add|remove|enrich|import`; write implies read),
-  `monitoring:write` (`manage_monitoring`
-  `action=subscribe|unsubscribe|alert_rule|webhook|schedule`), `research:read`
-  (`get_research`; `view=workbench` also needs `audit:read` because it reads GSC),
-  `research:write` (`run_research` `tool=keywords|metrics|serp`; `run_geo_sample`).
+- Tool → scope: `get_docs` needs any authenticated key. `audit:read` covers
+  `get_workspace`, `get_site`, `get_page`, `get_gsc`, `get_audit`, `get_geo_ledger` and
+  `inspect_url` (`get_research` `view=workbench` also needs it). `sites:read` covers
+  `get_competitor`; `research:read` covers `get_research`; `keywords:read` covers
+  `get_keywords`; `rules:read` covers `get_rule`. Writes: `sites:write` for `manage_site`
+  and `manage_competitor`; `audits:write` for `manage_audit`, `manage_share`, `manage_geo`
+  and `manage_content`; `keywords:write` for `manage_keywords` (implies read);
+  `monitoring:write` for `manage_monitoring`; `research:write` for `run_research` and
+  `run_geo_sample`. Each tool description names its scope; do not infer per-action scopes.
 - The free face (`ai-crawler-readiness`) needs no key.
-- Missing key and insufficient scope both answer 401 (protocol `-32002`); do not retry
-  without a new key.
+- Missing key and insufficient scope both answer 401 (protocol `-32002`); add the missing
+  scope to the key (or issue a new key) before retrying.
 
 ## Start here
 
@@ -65,8 +63,12 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
 | What changed since the last research run? | `get_research` with `view=compare` (`reportId` + `baselineReportId`) — added/removed/changed keyword or SERP rows. |
 | Who is competing on these queries, and can I add them? | `get_competitor` with `view=discovery` — candidates from the latest keyword compare plus the site's stored research SERP snapshots (`sources`/`sampleUrls` say which evidence); promote one with `manage_competitor` `action=add_target` (`siteId` + bare `domain`, preview then `confirm:true` + idempotency key). |
 | Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
-| Where do I turn that into a content plan? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef) → `action=draft` → `action=check`; read with `get_page` `view=content` or `get_workspace` `view=content`. approve/reject/publish stay in the console. |
-| Is this a new page or a refresh of an existing one? | `get_research` `view=workbench` gives the per-keyword action (improve existing / create page / monitor / consolidate), then `get_gsc` `view=query_coverage` shows the URL Google already associates with the intent. Read **Coverage before writing** below before opening a proposal. |
+| Drafting, refreshing or rewriting an article | `get_site` with `view=content_profile` — tone, structure, audience, do/don't and citation policy; `state=missing` never blocks reads. `view=content_profile_suggest` returns deterministic style metrics from up to 4 own-site pages. Then read the proposal, latest brief and draft with `get_page` `view=content`. Load the `content-production` reference before writing. |
+| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief) → `action=draft`; approve/reject/publish stay in the console. |
+| Check a draft before human review | `get_page` with `view=content_check` — deterministic duplicate, cannibalism, outline and question checks on the latest draft or a supplied body; no write. |
+| What is planned for this month? | `get_site` with `view=content_plan` (optional `month=YYYY-MM`) — clusters, proposals and existing/new page counts; a projection, not an approval. |
+| Did a published article move the needle? | `get_page` with `view=content_outcome` (`proposalId`) — T+28/56 windows and control pages when available; read-only. |
+| Is this a new page or a refresh of an existing one? | `get_research` `view=workbench` gives the per-keyword action (improve existing / create page / monitor / consolidate), then `get_gsc` `view=query_coverage` shows the URL Google already associates with the intent. Read the `content-production` reference before opening a proposal. |
 | Is the site indexed, and can I trigger a check? | `get_site` `view=index` (latest job + daily quota) and `manage_site` `action=index` (`source=sitemap|audit|urls`; preview then confirm + idempotency). |
 | How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage, quota counts, 30-day research spend, spend by site and by tool (SERP / keyword ideas / keyword metrics), and the per-call budget. |
 | Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. Drill into a cited page/domain with `view=citing` (`url` or `domain`, same window/set) to see which prompts, engines and models cited it. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`; `profile=economy|balanced|thorough` trades cost for model tier, and each answer records its model. |
@@ -136,7 +138,8 @@ Choose the smallest surface that answers the question; do not walk the whole too
 - **Competitor → content plan** → `get_competitor` `view=discovery` (keyword compare + stored
   research SERP), `manage_competitor` `action=add_target`, then `action=analyze_gaps` /
   `view=articles`; use `action=consensus` and `action=score_draft` for coverage evidence, then
-  `manage_content` `action=propose|draft|check`. approve/reject/publish stay in the console.
+  `manage_content` `action=propose`, `action=brief` and `action=draft`; check the draft with
+  `get_page` `view=content_check`. approve/reject/publish stay in the console.
 - **Several sites** → `get_workspace` with `view=opportunities` and 1-10 `siteIds`; do not loop
   `get_workspace` `view=insights` once per site.
 - **Beyond the tools** (hundreds of URLs, scheduled work) → use the REST API described by
@@ -146,7 +149,7 @@ Choose the smallest surface that answers the question; do not walk the whole too
 ## Task routing
 
 Load the matching reference before the first task-specific call; do not load all
-10. In MCP, read one with `resources/read` on
+11. In MCP, read one with `resources/read` on
 `visdenda://skills/visdenda-agent/references/<slug>.md`, or call `get_docs` with
 `{"view":"skill","reference":"<slug>"}` when the client only exposes tools. The web links below
 work in a browser.
@@ -158,6 +161,7 @@ work in a browser.
 | What to fix first | [Prioritize, report and hand back](references/prioritization-and-reporting.md) | `get_workspace` (`view=opportunities`) |
 | Audit details, findings, or a fix to verify | [Technical audit: from finding to verified fix](references/technical-audit.md) | `get_audit` (`view=findings`) |
 | Internal links or topic clusters | [Internal links and topic clusters](references/internal-links.md) | `get_page` (`view=links`) |
+| Draft, refresh or plan content | [Plan, brief, draft and check content](references/content-production.md) | `get_site` (`view=content_profile`), then `get_page` (`view=content`) |
 | A fix must be applied through a CMS, or the user asks what can be edited | [Platform-aware fixes and CMS write paths](references/cms-platforms.md) | `get_site` (`view=cms`) |
 | A page is not indexed | [Indexing and crawler gaps](references/indexing-and-crawl.md) | `get_page` (`view=report`) |
 | AI assistants, robots or llms.txt | [AI search: crawlers, referrals, AI Overviews and the GEO ledger](references/ai-search.md) | `get_site` (`view=ai`), `get_site` (`view=crawler_gaps`) or `get_geo_ledger` |
@@ -184,8 +188,8 @@ work in a browser.
 - `get_research` `view=workbench` is one GSC matrix read for the whole keyword report; do not
   call it once per keyword. Filter the report (`minVolume`/`maxKd`/`intent`/`seed`) before
   paging, and use `format=csv` when the caller needs the full document rather than context rows.
-- `get_gsc` `view=striking_distance` is an alias of the quick-wins view (position 5-20, zero cost);
-  use it before buying SERP data for the same queries.
+- `get_gsc` `view=quick_wins` is zero-cost (position 5-20); use it before buying SERP data
+  for the same queries.
 - `get_workspace` `view=opportunities` pages the same ranking with `offset`; `total`/`hasMore`
   say whether the first page is the whole backlog.
 - After two failed reads of the same source, report the gap instead of retrying: name the source
@@ -213,9 +217,9 @@ work in a browser.
    re-deriving it. Set the lifecycle honestly: `state=committed` + `commit` for a repo change,
    `state=deployed` + `deployedAt` once it is live, `state=verified` only after a live recheck;
    add `affectedUrls` so the next round can re-check directly. Omitted lifecycle means unknown,
-   not deployed. For a CMS write, also cite the receipt: `get_workspace` (`view=receipt` by
-   `publicationId`; `view=receipts` for recent receipts) returns applied fields, live state,
-   regression watch and share status — proof of the write, not a ranking result.
+   not deployed. For a CMS write, also cite the receipt: `get_workspace` (`view=receipts`,
+   optional `publicationId` for one detail) returns applied fields, live state, regression
+   watch and share status — proof of the write, not a ranking result.
 
 A code change does not resolve an insight: fix → verify with the action's `verifyWith` →
 worklog (`outcome: "passed"`, `state: "verified"`, `affectedUrls`) → re-read `get_workspace`
@@ -254,51 +258,22 @@ same response also carries `queuePosition` and `queueEtaSeconds`. Poll `get_audi
   edits the site.
 - A person approves or rejects it in the console. Approval authorizes the change, not execution:
   apply it yourself with `manage_audit` `action=apply`, then verify with `action=verify`.
+- `manage_audit` `action=apply` needs the site's agent-apply switch, which is off by default;
+  check `get_site` `view=cms` first. When it is off, preview/apply fails — leave the change as
+  a proposal for a human to apply in the console.
 - `get_audit` with `view=proposals` — read the decision, including any rejection note, before
   proposing again. Expired proposals say expired; an identical pending proposal is deduplicated.
 
-## Content style profile
+## Content production
 
-Before optimizing an existing article, match how this site already writes. One profile per
-site: tone, styleStructure, audience, do/don't lists, citationPolicy and exemplarUrls.
-
-1. `get_site` with `view=contentProfile` (`siteId`) — read `{ state, version, confidence }`
-   plus the stored profile. `state=missing` never blocks reads; continue without inventing
-   preferences.
-2. If the state is not `confirmed`, run `manage_content` `action=profile_suggest` (`siteId`,
-   optional `urls`). It samples up to 4 own-site pages through the owned scraper and returns
-   deterministic metrics (sentence/paragraph length, list ratio, question-heading ratio,
-   H2/H3 density, first/second person usage) with suggested tone/style. `state=insufficient`
-   means fewer than 2 usable pages: report the reason, do not invent a profile.
-3. Persist your judgment with `manage_content` `action=profile_write` (`siteId` + any of the
-   bounded fields; preview, then `confirm:true` + `idempotencyKey`). It is a merge-patch:
-   absent fields keep their value, null clears, arrays replace. Plain text only, version +1.
-4. Only then call `manage_content` `action=brief` / `draft` so the brief and draft follow the
-   profile. A person can confirm or edit the profile in the console; treat
-   `confidence=auto` as a proposal, not a rule.
-
-## Coverage before writing
-
-Content is not a new page by default. A query that already has a page is a refresh,
-consolidation or internal-link task first.
-
-1. `get_research` `view=workbench` — one row per keyword with its current page, position and
-   action (`improve_existing` / `create_page` / `monitor` / `consolidate`). Follow that
-   action; never open a new-page proposal when it says improve_existing or consolidate.
-2. `get_gsc` `view=query_coverage` with up to 10 candidate `pages` — which URL Google already
-   associates with the intent, its position/impressions, and whether the landing page changed.
-3. `get_page` `view=content` (one proposal by id/slug) or `get_workspace` `view=content` —
-   existing proposals and drafts; do not open a second proposal for the same intent.
-4. `get_page` `view=links` plus the live page's headings (`inspect_url` `view=facts` or
-   `view=body`) — the sections an existing page already covers. A refresh outline is the
-   difference, not a rewrite.
-5. `manage_content` `action=brief` — its `coverage` questions and information-gain gaps are
-   the writing target. Then `action=check` on the draft: `duplicate` (site MinHash),
-   `cannibalism` (same core keyword), `outline_coverage` and `question_coverage` are stop
-   signals. Fix the draft or the target; do not override the check.
-
-A new page is justified only when no existing page owns the intent, no keyword row maps to
-improve_existing/consolidate, and the outline does not repeat an existing page's sections.
+Writing, refreshing or planning content has its own playbook: read
+[content-production](references/content-production.md) before the first proposal. In short:
+`get_site` `view=content_profile` for the site's tone and audience (a missing profile never
+blocks reads; `view=content_profile_suggest` samples deterministic metrics), `get_page`
+`view=content` for the proposal, latest brief and draft, `get_page` `view=content_check` for
+the deterministic draft gate, `get_site` `view=content_plan` for the month and `get_page`
+`view=content_outcome` for T+28/56. The brief does not embed the style profile: the profile
+guides the agent writing the body, while brief acceptance stays deterministic.
 
 ## References
 
@@ -306,6 +281,7 @@ improve_existing/consolidate, and the outline does not repeat an existing page's
 - [Search performance and opportunity analysis](https://visdenda.com/skills/visdenda-agent/references/gsc-performance.md) — Windows, declines, CTR gaps and cannibalization without inventing causality.
 - [Technical audit: from finding to verified fix](https://visdenda.com/skills/visdenda-agent/references/technical-audit.md) — Explain the finding, fix the page, re-check the rule, then decide what else changes.
 - [Internal links and topic clusters](https://visdenda.com/skills/visdenda-agent/references/internal-links.md) — Read the crawl snapshot, fix reachability and anchors, then re-run the audit.
+- [Plan, brief, draft and check content](https://visdenda.com/skills/visdenda-agent/references/content-production.md) — Match the site's style, confirm coverage, then brief → draft → check with deterministic gates.
 - [Platform-aware fixes and CMS write paths](https://visdenda.com/skills/visdenda-agent/references/cms-platforms.md) — Read the write path before proposing; only ship fields the platform can write.
 - [Indexing and crawler gaps](https://visdenda.com/skills/visdenda-agent/references/indexing-and-crawl.md) — Unknown is not missing; a blocked or 404 path is a concrete task.
 - [AI search: crawlers, referrals, AI Overviews and the GEO ledger](https://visdenda.com/skills/visdenda-agent/references/ai-search.md) — Read what AI bots actually did and which fixed prompts cite the site; do not treat an empty sample as absence.

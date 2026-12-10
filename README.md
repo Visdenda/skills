@@ -15,12 +15,12 @@ Install page with the same two commands: [https://visdenda.com/skills](https://v
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-12-09.2 | 10 | CC-BY-4.0 | `sha256:6648794cf3f6f47ef113658561a5684274b37738b20c3699d5b672bf0f83b9b8` |
+| `visdenda-agent` | 2026-12-10.1 | 11 | CC-BY-4.0 | `sha256:036aeefbac9f93a62d5aa2d48836fa3654752f1aaa3f2832e6ed695c40824445` |
 | `ai-crawler-readiness` | 2026-11-28.2 | 4 | CC-BY-4.0 | `sha256:119dec491a56098b0e8e5767cb771a1068bd7c85690ff8c564d1d95cf633fcd6` |
 
 ### `visdenda-agent`
 
-Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, creating or editing the fixed GEO prompt set, and which prompts make AI answers mention or cite the site, with individual sampled answers to read. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, which keywords are tracked, which page to fix next, or which prompts earn AI citations. Requires a scoped Visdenda API key.
+Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, creating or editing the fixed GEO prompt set, and which prompts make AI answers mention or cite the site, with individual sampled answers to read. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, which keywords are tracked, which page to fix next, which prompts earn AI citations, or when drafting or refreshing an article, matching the site's writing style, or planning next month's content. Requires a scoped Visdenda API key.
 
 Read it: [`skills/visdenda-agent/SKILL.md`](skills/visdenda-agent/SKILL.md)
 

@@ -7,13 +7,16 @@
 
 Use the ranking the server already produced:
 
-- `get_site` sorts by severity, then impact metric and at-stake amount.
-- `get_audit` ranks audit failures, GSC striking distance, decay, cannibalization and
-  competitor gaps with one score; archived-month clicks and conversions set the weight.
-  It returns the top 20 by default; `total`/`hasMore`/offset page the same ranking — do not
-  treat the first page as the whole backlog or re-sort it yourself.
-- `get_site` with `view=health` is the score view: 0–100 with four explainable penalties (open
-  findings, backlog age, audit freshness, coverage). Use it to summarize, not to rank items.
+- `get_workspace` `view=sites` returns sites in attention order;
+  `get_workspace` `view=insights` returns one site's ranked signals.
+- `get_workspace` `view=opportunities` ranks audit failures, GSC quick wins, decay,
+  cannibalization and competitor gaps with one score; archived-month clicks and conversions
+  set the weight. It returns the top 20 by default; `total`/`hasMore`/`offset` page the same
+  ranking — do not treat the first page as the whole backlog or re-sort it yourself.
+- `get_audit` `view=lifecycle` reports backlog age (open findings by age bucket, top rules,
+  resolved in the last 30 days), not a score.
+- There is no separate 0-100 MCP site score. Use the returned counts and ranks to order work;
+  do not invent a composite score.
 
 If you re-rank, state the formula and the inputs. Do not invent weights or a "SEO score".
 Do not silently drop a high-severity item because it is inconvenient; explain the trade-off.
@@ -47,7 +50,7 @@ Use this order for every recommendation:
 1. **Observation** — what the data says, with the page/query, window and numbers.
 2. **Inference** — what you think it means, and how confident you are.
 3. **Recommendation** — one concrete change, the page/template it touches, and why now.
-4. **Impact** — the at-stake metric and method returned by the tool, or "not estimated".
+4. **Impact** — the impact metric and at-stake amount returned by the tool, or "not estimated".
 5. **Verification** — rule recheck or effect window, and what result would change the conclusion.
 6. **Not evaluated** — sources/types that could not be checked, with reasons.
 

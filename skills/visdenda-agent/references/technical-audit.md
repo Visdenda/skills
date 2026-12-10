@@ -65,9 +65,9 @@ does not keep the finding open, but report it instead of claiming the field is l
 - `manage_site` `action=watch` — after a fix, put the page under nightly key-page watch (`sites:write`,
   `confirm:true` + idempotency key). It is the regression net, not a re-audit; the cap is
   10 key pages per site and paid verified non-competitor sites only.
-- `get_audit` — when the change went through a CMS, cite the receipt id as proof:
-  `view=receipt` (applied fields, live state, regression watch, share status/expiry) or
-  `view=receipts` for the account's recent receipts.
+- `get_workspace` with `view=receipts` (optional `publicationId` for one detail) — when the
+  change went through a CMS, cite the receipt as proof: applied fields, live state, regression
+  watch, share status/expiry.
 - `get_audit` with `view=lifecycle` for backlog age and resolutions.
 - `get_audit` with `view=compare` for what changed across two full runs.
 - `get_site` with `view=status` for the next action and current run state.
