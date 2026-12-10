@@ -39,6 +39,25 @@ For every URL keep these apart:
 - Excluded/duplicate → consolidate or fix the canonical; do not just resubmit.
 - Unknown → run an index check; do not tell the user the page is missing.
 
+## Close the index-gap loop
+
+An index gap stays open until a verdict says otherwise; a canonical/noindex fix is not proof.
+
+1. Re-read the served facts: `inspect_url` `view=findings` with `diff:true` (or `view=body`
+   for the raw signals) confirms the blocker is gone on the live page.
+2. Request a fresh check with `manage_site` `action=index` (`source=urls`) and poll
+   `get_site` `view=index`; do not loop the check past the returned quota.
+3. `PASS`/`PARTIAL` → record the fix with `manage_site` `action=worklog`
+   (`outcome: "passed"`, `state: "verified"`, `affectedUrls`) and let the next insights read
+   drop the gap.
+4. Still `not-indexed`/`excluded` → the blocker changed or another one remains; find it before
+   calling the gap fixed.
+5. `unknown` (quota, 403, timeout) → the check did not happen. Keep it unknown; never report it
+   as missing or fixed.
+
+Indexing is not immediate. A content page that was never indexed gets a T+14 observation
+before anyone treats "requested" as "done"; the content work orders expose that state.
+
 ## Boundaries
 
 - Index checks have daily quotas. Do not loop them; use the returned quota and stop when it

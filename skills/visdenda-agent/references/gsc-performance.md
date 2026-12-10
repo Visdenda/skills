@@ -66,6 +66,21 @@ disclosures the response carries, and say the row list is partial when it is. If
 be read at all, say which type was not evaluated instead of presenting a smaller list as the
 whole picture.
 
+## Position deltas need sample
+
+Average position is an impressions-weighted average over whatever rows GSC returned. A row
+whose two windows each have a handful of impressions can "move" 20 places because one
+impression landed differently, not because the page moved. Rows carry `previousPosition`,
+`positionDelta` (positive = worse) and `confidence`; if either window has fewer than 20
+impressions the row is `confidence=low` and marked `· low sample`. Do not quote a low-sample
+delta as a ranking change; when impressions are too small to compare, say the comparison is
+not meaningful.
+
+When impressions are stable but the landing page for a query changed, read
+`get_gsc` `view=query_coverage` (it reports transitions) instead of calling it a ranking
+drop: Google reassigned the query to another URL, which is a canonical/internal-link
+question, not a position problem. The export CSV/JSON carries the same position fields.
+
 ## CTR is not a title verdict
 
 Before recommending a title or snippet change, check the position bucket, the query intent, the
@@ -122,7 +137,9 @@ permutations.
   say what the window covers; `truncated` means the 3,000-row cap was hit, so narrow with
   filters instead of paging — never treat the first page as the full query set.
 - For bulk analysis, `view=export` writes the filtered window to a 7-day CSV/JSON URL; hand
-  that URL to code or a human instead of pasting thousands of rows into context.
+  that URL to code or a human instead of pasting thousands of rows into context. The export
+  carries `previous_position`, `position_delta` and `confidence`, so filter low-sample rows
+  there too instead of ranking them by delta.
 - A CTR gap is relative to the site's own median, not a universal benchmark. Do not claim
   "the title is bad" from CTR alone; check position, query intent and the landing page. For what
   the page actually serves, `inspect_url` `view=body` (`url`, optional `maxChars`/

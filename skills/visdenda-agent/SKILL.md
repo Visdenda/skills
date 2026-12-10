@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-08.5"
+  version: "2026-12-09.2"
 ---
 
 # visdenda-agent
@@ -66,6 +66,7 @@ citations, or a competitor gap. Tie the answer to evidence, not a checklist.
 | Who is competing on these queries, and can I add them? | `get_competitor` with `view=discovery` — candidates from the latest keyword compare plus the site's stored research SERP snapshots (`sources`/`sampleUrls` say which evidence); promote one with `manage_competitor` `action=add_target` (`siteId` + bare `domain`, preview then `confirm:true` + idempotency key). |
 | Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
 | Where do I turn that into a content plan? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef) → `action=draft` → `action=check`; read with `get_page` `view=content` or `get_workspace` `view=content`. approve/reject/publish stay in the console. |
+| Is this a new page or a refresh of an existing one? | `get_research` `view=workbench` gives the per-keyword action (improve existing / create page / monitor / consolidate), then `get_gsc` `view=query_coverage` shows the URL Google already associates with the intent. Read **Coverage before writing** below before opening a proposal. |
 | Is the site indexed, and can I trigger a check? | `get_site` `view=index` (latest job + daily quota) and `manage_site` `action=index` (`source=sitemap|audit|urls`; preview then confirm + idempotency). |
 | How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage, quota counts, 30-day research spend, spend by site and by tool (SERP / keyword ideas / keyword metrics), and the per-call budget. |
 | Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. Drill into a cited page/domain with `view=citing` (`url` or `domain`, same window/set) to see which prompts, engines and models cited it. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`; `profile=economy|balanced|thorough` trades cost for model tier, and each answer records its model. |
@@ -209,9 +210,19 @@ work in a browser.
    settles), with control pages when available.
 6. `manage_site` with `action=worklog` → append what changed and cite the run/finding/page
    evidence, so the next round can read it with `get_site` (`view=worklog`) instead of
-   re-deriving it. For a CMS write, also cite the receipt: `get_workspace` (`view=receipt` by
+   re-deriving it. Set the lifecycle honestly: `state=committed` + `commit` for a repo change,
+   `state=deployed` + `deployedAt` once it is live, `state=verified` only after a live recheck;
+   add `affectedUrls` so the next round can re-check directly. Omitted lifecycle means unknown,
+   not deployed. For a CMS write, also cite the receipt: `get_workspace` (`view=receipt` by
    `publicationId`; `view=receipts` for recent receipts) returns applied fields, live state,
    regression watch and share status — proof of the write, not a ranking result.
+
+A code change does not resolve an insight: fix → verify with the action's `verifyWith` →
+worklog (`outcome: "passed"`, `state: "verified"`, `affectedUrls`) → re-read `get_workspace`
+`view=insights`. If it still fires, reopen it and check whether the deploy is live and the
+window moved; a commit hash is not production evidence. When the insight sources report
+`stale`/`na` or the latest run failed, run an audit before drawing technical conclusions —
+a failed run is not a clean site.
 
 A rule pass is not a traffic or ranking result; never present it as one.
 
@@ -246,6 +257,49 @@ same response also carries `queuePosition` and `queueEtaSeconds`. Poll `get_audi
 - `get_audit` with `view=proposals` — read the decision, including any rejection note, before
   proposing again. Expired proposals say expired; an identical pending proposal is deduplicated.
 
+## Content style profile
+
+Before optimizing an existing article, match how this site already writes. One profile per
+site: tone, styleStructure, audience, do/don't lists, citationPolicy and exemplarUrls.
+
+1. `get_site` with `view=contentProfile` (`siteId`) — read `{ state, version, confidence }`
+   plus the stored profile. `state=missing` never blocks reads; continue without inventing
+   preferences.
+2. If the state is not `confirmed`, run `manage_content` `action=profile_suggest` (`siteId`,
+   optional `urls`). It samples up to 4 own-site pages through the owned scraper and returns
+   deterministic metrics (sentence/paragraph length, list ratio, question-heading ratio,
+   H2/H3 density, first/second person usage) with suggested tone/style. `state=insufficient`
+   means fewer than 2 usable pages: report the reason, do not invent a profile.
+3. Persist your judgment with `manage_content` `action=profile_write` (`siteId` + any of the
+   bounded fields; preview, then `confirm:true` + `idempotencyKey`). It is a merge-patch:
+   absent fields keep their value, null clears, arrays replace. Plain text only, version +1.
+4. Only then call `manage_content` `action=brief` / `draft` so the brief and draft follow the
+   profile. A person can confirm or edit the profile in the console; treat
+   `confidence=auto` as a proposal, not a rule.
+
+## Coverage before writing
+
+Content is not a new page by default. A query that already has a page is a refresh,
+consolidation or internal-link task first.
+
+1. `get_research` `view=workbench` — one row per keyword with its current page, position and
+   action (`improve_existing` / `create_page` / `monitor` / `consolidate`). Follow that
+   action; never open a new-page proposal when it says improve_existing or consolidate.
+2. `get_gsc` `view=query_coverage` with up to 10 candidate `pages` — which URL Google already
+   associates with the intent, its position/impressions, and whether the landing page changed.
+3. `get_page` `view=content` (one proposal by id/slug) or `get_workspace` `view=content` —
+   existing proposals and drafts; do not open a second proposal for the same intent.
+4. `get_page` `view=links` plus the live page's headings (`inspect_url` `view=facts` or
+   `view=body`) — the sections an existing page already covers. A refresh outline is the
+   difference, not a rewrite.
+5. `manage_content` `action=brief` — its `coverage` questions and information-gain gaps are
+   the writing target. Then `action=check` on the draft: `duplicate` (site MinHash),
+   `cannibalism` (same core keyword), `outline_coverage` and `question_coverage` are stop
+   signals. Fix the draft or the target; do not override the check.
+
+A new page is justified only when no existing page owns the intent, no keyword row maps to
+improve_existing/consolidate, and the outline does not repeat an existing page's sections.
+
 ## References
 
 - [Triage a site before touching anything](https://visdenda.com/skills/visdenda-agent/references/triage.md) — Pick the one question that matters, read the judgment layer, then drill.
@@ -263,6 +317,15 @@ same response also carries `queuePosition` and `queueEtaSeconds`. Poll `get_audi
 
 - Fails before passes; attach `evidenceKey` (audit) or the insight `id` and `evidence`.
 - `na`, empty and `notEvaluated` are results, not zeros. Name the unavailable source.
+- A `positionDelta` on a row with `confidence=low` (fewer than 20 impressions in either
+  window) is noise; never report it as a ranking change. Use `view=query_coverage` to tell a
+  landing-page transition from a position move.
+- `inspect_url` `view=facts` counts headings from the DOM (`extraction: "dom"`) and returns
+  `warnings` when raw HTML contains heading-like markup outside the DOM (sample attributes,
+  comments, scripts, templates). Do not recount headings with a regex or report the raw
+  occurrence count as the heading count.
+- Worklog lifecycle is evidence: `committed` is not deployed, and `verified` requires a live
+  recheck. A worklog entry never overrides the current insight or finding state.
 - A `view=body` result is a bounded read: report `maxChars` truncation and missing JSON-LD
   fields rather than filling them in or inventing fields the tool did not return.
 - Use the server's ranking; if you re-rank, state the formula and inputs.

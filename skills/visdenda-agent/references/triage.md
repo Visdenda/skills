@@ -28,6 +28,28 @@ If the request mixes questions, answer the highest-revenue one first and say wha
    - `impact.atStake` and `impact.method`,
    - `suggestedAction.kind` / `verifyWith`.
 
+## Insight lifecycle
+
+Insights are recomputed on every read; they are not a task board and a code change does not
+"resolve" one. Close an insight with evidence, in this order:
+
+1. Fix or change the page, then verify with the action's `verifyWith` (`manage_audit`
+   `action=verify`, a fresh index read, or the same GSC window).
+2. Record `manage_site` `action=worklog` with `outcome: "passed"`, a lifecycle `state`
+   (`committed` → `deployed` → `verified`) and `affectedUrls`.
+3. Re-read the insight. Gone means resolved; the worklog entry is the receipt.
+4. Still there after a verified fix → reopen it: confirm the deploy is actually live, that the
+   comparison window has moved, and that the evidence changed. A commit hash alone proves
+   nothing about production.
+
+## Stale or failed audit evidence
+
+`get_workspace` `view=insights` reports `sources[]` with `status` `ok` / `stale` / `na` and a
+reason. If the audit source is stale or `na`, do not draw technical conclusions from it:
+read `get_site` `view=status`, run `manage_audit` `action=run`, and poll `get_audit`
+`view=job`. A failed run is not a clean site, and findings from a run that started before
+your change cannot verify that change.
+
 ## Business context
 
 Read `get_site` with `view=profile` before ranking "revenue" pages. If the business model,

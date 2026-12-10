@@ -7,9 +7,13 @@
 
 - **GSC**: final data lags about 3 days. Live reads need a paid plan and the daily live-read
   budget; otherwise use `get_gsc` with `view=monthly` for an archived month. Archived data is monthly,
-  not daily.
+  not daily. Average position is impressions-weighted: a row with fewer than 20 impressions in
+  either compared window is `confidence=low` (marked `· low sample`), and its
+  `positionDelta` is noise, not a ranking change. Exports carry the same fields.
 - **Audit**: findings belong to a completed run. `pass`/`warn`/`fail`/`na` are different;
   `na` means the rule could not be evaluated on that page. `evidenceKey` points to stored evidence.
+  Insights report the audit source as `ok`, `stale` or `na` with a reason: a stale or failed
+  run cannot support a technical conclusion or verify a change made after it started.
 - **Index**: a verdict may be indexed, partial, not-indexed, excluded or unknown. Unknown is
   "not checked / check failed", never "missing".
 - **Probe / AI traffic**: only sites with the probe installed have data. No probe → `na`,
