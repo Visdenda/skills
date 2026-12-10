@@ -62,9 +62,10 @@ to evidence, not a checklist.
 | Which page should I write or fix next? | `get_research` with `view=workbench` (`siteId`, optional `reportId`, `window=28|90`) — joins the latest keyword report with GSC query×page rows and returns one row per keyword: current page, position, impressions, action (improve existing / create page / monitor / consolidate), deterministic score and reason. Without GSC it returns `coldStart: true` rows ranked by volume × KD × intent. Needs both `research:read` and `audit:read`; zero vendor cost. |
 | What changed since the last research run? | `get_research` with `view=compare` (`reportId` + `baselineReportId`) — added/removed/changed keyword or SERP rows. |
 | Who is competing on these queries, and can I add them? | `get_competitor` with `view=discovery` — candidates from the latest keyword compare plus the site's stored research SERP snapshots (`sources`/`sampleUrls` say which evidence); promote one with `manage_competitor` `action=add_target` (`siteId` + bare `domain`, preview then `confirm:true` + idempotency key). |
+| Which competitor topic should we write next? | `get_competitor` with `view=opportunities` — topic clusters ranked by coverage, demand evidence, business fit, differentiation and effort, each with `nextAction` (create_brief / refresh / consolidate / watch / analyze). Unverified demand keeps a baseline score; it is not reported as zero demand. `view=gaps` is only the page-level near-duplicate check. |
 | Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
 | Drafting, refreshing or rewriting an article | `get_site` with `view=content_profile` — tone, structure, audience, do/don't and citation policy; `state=missing` never blocks reads. `view=content_profile_suggest` returns deterministic style metrics from up to 4 own-site pages. Then read the proposal, latest brief and draft with `get_page` `view=content`. Load the `content-production` reference before writing. |
-| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief) → `action=draft`; approve/reject/publish stay in the console. |
+| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief) → `action=draft`; approve/reject/publish stay in the console. |
 | Check a draft before human review | `get_page` with `view=content_check` — deterministic duplicate, cannibalism, outline and question checks on the latest draft or a supplied body; no write. |
 | What is planned for this month? | `get_site` with `view=content_plan` (optional `month=YYYY-MM`) — clusters, proposals and existing/new page counts; a projection, not an approval. |
 | Did a published article move the needle? | `get_page` with `view=content_outcome` (`proposalId`) — T+28/56 windows and control pages when available; read-only. |
@@ -135,11 +136,13 @@ Choose the smallest surface that answers the question; do not walk the whole too
   ranked by volume × KD × intent. Filter rows with `view=report` (minVolume/maxKd/intent/
   include/exclude/seed) or export `format=csv`; compare two runs with `view=compare`.
   `confirm:true` does not need a hand-written idempotencyKey — the preview returns one.
-- **Competitor → content plan** → `get_competitor` `view=discovery` (keyword compare + stored
-  research SERP), `manage_competitor` `action=add_target`, then `action=analyze_gaps` /
+- **Competitor → content plan** → `get_competitor` `view=opportunities` first (topic clusters,
+  coverage/demand/fit/differentiation, nextAction), then `view=discovery` (keyword compare +
+  stored research SERP), `manage_competitor` `action=add_target`, `action=analyze_gaps` /
   `view=articles`; use `action=consensus` and `action=score_draft` for coverage evidence, then
-  `manage_content` `action=propose`, `action=brief` and `action=draft`; check the draft with
-  `get_page` `view=content_check`. approve/reject/publish stay in the console.
+  `manage_content` `action=propose` (pass the competitor `sourceRef`), `action=brief` and
+  `action=draft`; check the draft with `get_page` `view=content_check`. approve/reject/publish
+  stay in the console.
 - **Several sites** → `get_workspace` with `view=opportunities` and 1-10 `siteIds`; do not loop
   `get_workspace` `view=insights` once per site.
 - **Beyond the tools** (hundreds of URLs, scheduled work) → use the REST API described by
@@ -285,7 +288,7 @@ guides the agent writing the body, while brief acceptance stays deterministic.
 - [Platform-aware fixes and CMS write paths](https://visdenda.com/skills/visdenda-agent/references/cms-platforms.md) — Read the write path before proposing; only ship fields the platform can write.
 - [Indexing and crawler gaps](https://visdenda.com/skills/visdenda-agent/references/indexing-and-crawl.md) — Unknown is not missing; a blocked or 404 path is a concrete task.
 - [AI search: crawlers, referrals, AI Overviews and the GEO ledger](https://visdenda.com/skills/visdenda-agent/references/ai-search.md) — Read what AI bots actually did and which fixed prompts cite the site; do not treat an empty sample as absence.
-- [Competitors and SERP research](https://visdenda.com/skills/visdenda-agent/references/competitors-and-serp.md) — Turn competitor changes into coverage gaps, not copycat pages; price research before buying.
+- [Competitors and SERP research](https://visdenda.com/skills/visdenda-agent/references/competitors-and-serp.md) — Rank competitor topic clusters by demand, coverage and business fit; turn the winners into content proposals, not copycat pages.
 - [Prioritize, report and hand back](https://visdenda.com/skills/visdenda-agent/references/prioritization-and-reporting.md) — Use server-side ranks and evidence; separate observation, inference and recommendation.
 - [Data contracts: freshness, missing data and quotas](https://visdenda.com/skills/visdenda-agent/references/data-contracts.md) — What each source can and cannot prove; how to avoid turning absence into zero.
 

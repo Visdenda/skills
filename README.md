@@ -11,11 +11,25 @@ Installable folders, one job each.
 
 Install page with the same two commands: [https://visdenda.com/skills](https://visdenda.com/skills).
 
+## What is Visdenda?
+
+Visdenda is an agent-native SEO console for agencies and their agents. It joins
+Search Console, GA4, AI visibility (a GEO citation ledger), competitor page
+changes and audit findings on the page being fixed, then verifies fixes with
+read-back receipts.
+
+- **Account MCP server:** [https://visdenda.com/v1/mcp](https://visdenda.com/v1/mcp) — OAuth 2.1 or a
+  scoped API key; site reports, audits, GEO prompt sets and citation ledgers,
+  competitor changes and research. Overview: [https://visdenda.com/mcp](https://visdenda.com/mcp).
+- **Free MCP server (no key):** [https://visdenda.com/v1/mcp/free](https://visdenda.com/v1/mcp/free)
+  — public page and AI-crawler checks; stdio bridge:
+  `npx -y @visdenda/mcp-free-bridge`.
+
 ## Skills
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-12-10.1 | 11 | CC-BY-4.0 | `sha256:036aeefbac9f93a62d5aa2d48836fa3654752f1aaa3f2832e6ed695c40824445` |
+| `visdenda-agent` | 2026-12-10.1 | 11 | CC-BY-4.0 | `sha256:7e12cd907f70482500b999d2c275acc46137be02ab589b37a199d1c78405c7bc` |
 | `ai-crawler-readiness` | 2026-11-28.2 | 4 | CC-BY-4.0 | `sha256:119dec491a56098b0e8e5767cb771a1068bd7c85690ff8c564d1d95cf633fcd6` |
 
 ### `visdenda-agent`
@@ -46,9 +60,11 @@ No executable code ships in this repository.
 
 ## What is not here
 
-- The MCP servers, API clients and SDKs live in their own packages
-  ([MCP](https://www.npmjs.com/package/@visdenda/mcp-free-bridge),
-  [agent-watch](https://www.npmjs.com/package/@visdenda/agent-watch)).
+- The hosted MCP servers live at [https://visdenda.com/mcp](https://visdenda.com/mcp); the free stdio
+  bridge is
+  [@visdenda/mcp-free-bridge](https://www.npmjs.com/package/@visdenda/mcp-free-bridge),
+  and [agent-watch](https://www.npmjs.com/package/@visdenda/agent-watch) is the
+  crawler probe SDK.
 - The skills never contain credentials. `visdenda-agent` needs a scoped API key
   issued on the site; `ai-crawler-readiness` needs no key at all.
 

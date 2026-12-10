@@ -1,7 +1,7 @@
 # Competitors and SERP research
 
 > Part of the visdenda-agent skill. Back to https://visdenda.com/skills/visdenda-agent/SKILL.md.
-> Read this when the task matches: Turn competitor changes into coverage gaps, not copycat pages; price research before buying.
+> Read this when the task matches: Rank competitor topic clusters by demand, coverage and business fit; turn the winners into content proposals, not copycat pages.
 
 ## Start from the parent site, then drill into a competitor
 
@@ -12,13 +12,19 @@ hang off a parent owned site; a key can only read sites granted to it. For `get_
 competitors under it, optionally narrowed with `competitorDomain`). If the key cannot see a
 target, say so; never substitute a different domain.
 
+- `get_competitor` `view=opportunities` — topic clusters ranked by coverage, demand
+  evidence, business fit, differentiation and effort. Read this before picking single pages:
+  `coverageState` says whether the topic is absent, thin, partial, a near-duplicate or already
+  owned; `nextAction` says create_brief, refresh, consolidate, watch or analyze. A missing
+  GSC/keyword/SERP row is reported as unverified and keeps a baseline score, not zero.
 - `get_competitor` `view=brief` — deterministic 30-day brief: new page counts, coverage,
-  themes, top gaps and publishing pace. This is the entry point.
+  themes, top gaps and publishing pace. Use it for pace and recent changes, then
+  `view=opportunities` for the decision.
 - `get_competitor` `view=feed` — dated detected pages with covered/partial/gap matching
   against your latest audit signatures, plus excerpts and triage.
 - `get_competitor` `view=changes` — new/removed/lastmod/content changes in a day window.
-- `get_competitor` `view=gaps` — competitor pages with no equivalent own page, lowest
-  similarity first.
+- `get_competitor` `view=gaps` — page-level near-duplicate gaps, most related first. This is
+  not a demand ranking; use `view=opportunities` for "what should we write next".
 - `get_competitor` `view=rank` and `view=discovery` — the latest keyword compare plus the
   site's stored research SERP snapshots: positions per keyword, candidate domains
   (each candidate's `sources`/`sampleUrls` say which evidence it came from), and capped
@@ -27,9 +33,10 @@ target, say so; never substitute a different domain.
 
 ## Full closed loop: observe → measure → attribute → act → verify → account
 
-1. **Observe**: `get_competitor` `view=brief`, then `view=feed` (and `view=changes` if you
-   need the dated event list). If the feed is empty because no signatures exist, say the
-   baseline is missing rather than claiming there are no gaps.
+1. **Observe**: `get_competitor` `view=opportunities` first, then `view=brief` and
+   `view=feed` (and `view=changes` if you need the dated event list). If the feed is empty
+   because no signatures exist, say the baseline is missing rather than claiming there are no
+   gaps. If `coverageState=unknown`, say the own baseline is not ready; do not call it absent.
 2. **Measure SERP**: run `run_research` `tool=serp` for the queries you care about (paid,
    real destination URLs), or `manage_competitor` `action=run_compare` on the owned site
    (`rankKeywordIds`/`rankCompetitorIds`; paid DataForSEO SERP, `confirm:false` previews,
@@ -39,10 +46,12 @@ target, say so; never substitute a different domain.
    also reads stored research SERP snapshots, so a new site can find candidates before it has
    tracked keywords. Promote a candidate with `manage_competitor` `action=add_target`
    (`siteId` + bare `domain`; preview, then confirm:true + idempotencyKey).
-3. **Attribute gaps**: read `get_competitor` `view=gaps` and the rank rows' SERP evidence. A
-   new competitor page is an observation, not an inference; map it to a query, intent and funnel
-   stage you already serve or want to serve. Decide whether it is a missing page, a weaker page
-   or a different format. Use `get_page` `view=report` / `get_gsc` `view=queries` on the
+3. **Attribute gaps**: read `get_competitor` `view=opportunities` (cluster score, coverage,
+   demand, fit and why) and the rank rows' SERP evidence. A new competitor page is an
+   observation, not an inference; map it to a query, intent and funnel stage you already serve
+   or want to serve. Decide whether it is a missing page, a weaker page or a different format.
+   `view=gaps` only answers "is there a near-duplicate own page"; it is not a demand ranking.
+   Use `get_page` `view=report` / `get_gsc` `view=queries` on the
    affected own page, and `get_competitor` `view=article` for a cached analysis or
    `view=articles` to list analyzed competitor pages (core keyword, angle, word count). For a
    page that matters, `manage_competitor` `action=analyze_article` fetches and indexes it;

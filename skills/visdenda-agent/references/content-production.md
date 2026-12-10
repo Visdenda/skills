@@ -29,7 +29,11 @@ information gain, duplicate threshold).
 ## Coverage before writing
 
 Content is not a new page by default. A query that already has a page is a refresh,
-consolidation or internal-link task first.
+consolidation or internal-link task first. If a competitor page triggered this work, start
+with `get_competitor` `view=opportunities`: its cluster carries `coverageState`,
+`demand`, `fit`, `differentiation` and `nextAction`. Follow the action — create_brief
+for absent/thin, refresh for partial, consolidate for a near-duplicate, watch for owned, and
+analyze when the own baseline is not ready. Do not turn every competitor page into a new page.
 
 1. `get_research` `view=workbench` — one row per keyword with its current page, position and
    action (`improve_existing` / `create_page` / `monitor` / `consolidate`). Follow that
@@ -49,12 +53,16 @@ improve_existing/consolidate, and the outline does not repeat an existing page's
 ## Brief, draft, check
 
 1. `manage_content` `action=propose` — kind new_page or refresh, with targetSlug, title,
-   outline and targetQueries (optional sourceRef). It creates the pending proposal; approval
-   stays in the console.
+   outline and targetQueries. When a competitor page is the source, pass
+   `sourceRef {kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`; the proposal stays
+   attributable and the brief reads that page's stored facts. It creates the pending proposal;
+   approval stays in the console.
 2. `manage_content` `action=brief` — without `confirm` it reads the latest brief; with
    `confirm:true` + idempotency key it generates a new version from local evidence only. Read
    it with `get_page` `view=content`; its `coverage` questions, information-gain gaps and
-   `acceptance` bounds are the writing target.
+   `acceptance` bounds are the writing target. A competitor-sourced brief also carries a
+   `competitor` block (domain, angle, questions, sections to add) and merges those questions
+   into `coverage`/outline, so the draft gate checks them.
 3. `manage_content` `action=draft` with the body — appends a draft version and returns the
    deterministic checks. Submit a new version instead of editing in place.
 4. `get_page` `view=content_check` — re-run the gate on the latest draft (or a supplied
