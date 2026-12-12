@@ -265,7 +265,7 @@ same response also carries `queuePosition` and `queueEtaSeconds`. Poll `get_audi
 - `manage_audit` `action=apply` needs the site's agent-apply switch, which is off by default;
   check `get_site` `view=cms` first. When it is off, preview/apply fails — leave the change as
   a proposal for a human to apply in the console.
-- `get_audit` with `view=proposals` — read the decision, including any rejection note, before
+- `get_audit` with `view=fix_tasks` — read the decision, including any rejection note, before
   proposing again. Expired proposals say expired; an identical pending proposal is deduplicated.
 
 ## Content production

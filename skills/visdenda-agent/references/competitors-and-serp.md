@@ -70,8 +70,8 @@ target, say so; never substitute a different domain.
    findings go through `manage_audit` `action=apply` and `action=verify` — they are a different
    loop.
 5. **Verify**: `manage_competitor` `action=verify_action` re-runs the deterministic coverage
-   check for a work order. It reports covered/partial/gap, and target_missing or fetch_failed as
-   explicit failures — never treat those as success. `get_competitor` `view=work_orders`
+   check for a task. It reports covered/partial/gap, and target_missing or fetch_failed as
+   explicit failures — never treat those as success. `get_competitor` `view=tasks`
    lists the queue (with `limit`) and accepts `id` for one detail; use it for status, priority,
    acceptance criteria and verification history. Work-order writes are on `manage_competitor`;
    the read view does not change state.

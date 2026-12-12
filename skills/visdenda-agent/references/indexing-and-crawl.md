@@ -56,7 +56,7 @@ An index gap stays open until a verdict says otherwise; a canonical/noindex fix 
    as missing or fixed.
 
 Indexing is not immediate. A content page that was never indexed gets a T+14 observation
-before anyone treats "requested" as "done"; the content work orders expose that state.
+before anyone treats "requested" as "done"; the content tasks expose that state.
 
 ## Boundaries
 

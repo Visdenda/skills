@@ -62,9 +62,6 @@ does not keep the finding open, but report it instead of claiming the field is l
 
 ## Close the loop
 
-- `manage_site` `action=watch` — after a fix, put the page under nightly page watch (`sites:write`,
-  `confirm:true` + idempotency key). It is the regression net, not a re-audit; the cap is
-  10 watched pages per site and paid verified non-competitor sites only.
 - `get_workspace` with `view=receipts` (optional `publicationId` for one detail) — when the
   change went through a CMS, cite the receipt as proof: applied fields, live state, regression
   watch, share status/expiry.
