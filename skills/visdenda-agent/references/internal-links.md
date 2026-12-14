@@ -43,5 +43,9 @@ of concluding anything.
 4. After the edit → run `manage_audit` `action=run` so the snapshot updates, then confirm with
    `get_page` (`view=links`) and `get_page` (`view=anchors`).
 
+Queued internal-link tasks are listed by `get_tasks` (`source=link_order`); apply or revert one
+with `manage_task` `action=apply`/`action=revert` (`taskId=link:<id>`) after reading
+`get_site` `view=cms` and previewing the write.
+
 A snapshot is a state, not proof of crawl completeness: when `truncated` is true or coverage is
 low, say the graph is partial.

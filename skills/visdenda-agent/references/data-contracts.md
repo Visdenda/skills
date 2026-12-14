@@ -51,8 +51,9 @@
 
 ## Writes
 
-`manage_audit` `action=run`, `action=import_sitemap` and `action=verify` need
-`audits:write` plus `confirm:true` and a unique idempotency key. Without confirmation they
+`manage_audit` `action=run`, `action=import_sitemap` and `action=verify` (findings), plus
+`manage_task` for a task's lifecycle, need `audits:write` plus `confirm:true` and a unique
+idempotency key. Without confirmation they
 return a dry-run preview and change nothing.
 Reusing a key within 24 hours returns the first result. Never set `confirm:true` on the user's
 behalf without asking.

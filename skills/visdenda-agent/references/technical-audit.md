@@ -58,11 +58,13 @@ from the same live fetch and returns `fieldChecks` plus `implementationVerified`
 does not keep the finding open, but report it instead of claiming the field is live.
 
 `manage_audit` `action=verify` is a rule recheck. It is not a traffic experiment. For traffic effects, use the
-28-day GSC window and say the result is not yet conclusive.
+28-day GSC window and say the result is not yet conclusive. Re-verify an applied proposal
+with `manage_task` `action=verify` and `taskId=proposal:<id>`; `manage_audit`
+`action=verify` only takes `findingStateId`.
 
 ## Close the loop
 
-- `get_workspace` with `view=receipts` (optional `publicationId` for one detail) — when the
+- `get_workspace` with `view=receipts` (`receiptId` for one detail: publication:/verification:/measure:) — when the
   change went through a CMS, cite the receipt as proof: applied fields, live state, regression
   watch, share status/expiry.
 - `get_audit` with `view=lifecycle` for backlog age and resolutions.

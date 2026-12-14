@@ -34,7 +34,7 @@ Do not silently drop a high-severity item because it is inconvenient; explain th
   sampled query coverage, plus the hypothesis, via `manage_site` `action=worklog`.
 - Re-read the same window after 28 days.
 - Before recommending a CMS write, read `get_site` (`view=cms`): only `writableFields` can ship.
-  No connection (framework, headless, custom) means code or manual work, not `manage_audit`
+  No connection (framework, headless, custom) means code or manual work, not `manage_task`
   `action=apply`.
 
 ## Success metrics

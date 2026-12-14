@@ -19,6 +19,11 @@ target, say so; never substitute a different domain.
   watch. `readiness.blockers` names missing baseline/profile/demand inputs; items missing both
   coverage and demand are `scored=false` and must not be presented as 0-priority. A missing
   GSC/keyword/SERP row is reported as unverified and keeps a baseline, not zero.
+  - Before picking a cluster, cross-check `get_research` `view=workbench` (`siteId`,
+    `window=28`) for terms with search volume but no own ranking page: that demand never
+    appears here as an opportunity, so a GSC-only cluster is not the whole demand picture.
+    Competitor publishing pace is not demand; a busy competitor says nothing about search
+    volume.
 - `get_competitor` `view=brief` — deterministic 30-day brief: new page counts, coverage,
   themes, top gaps and publishing pace. Use it for pace and recent changes, then
   `view=opportunities` for the decision.
@@ -66,14 +71,16 @@ target, say so; never substitute a different domain.
    do not pass generated fix prose. For a page you will write, use `manage_content`
    `action=propose` (new_page|refresh; targetSlug/title/outline/targetQueries; optional
    sourceRef) then `action=brief` and `action=draft`; check the draft with `get_page`
-   `view=content_check`. approve/reject/publish stay in the console. CMS writes for audit
-   findings go through `manage_audit` `action=apply` and `action=verify` — they are a different
+   `view=content_check`. The lifecycle runs through `manage_task`. CMS writes for audit
+   findings go through `manage_task` `action=apply` and `action=verify` — they are a different
    loop.
-5. **Verify**: `manage_competitor` `action=verify_action` re-runs the deterministic coverage
+5. **Verify**: `manage_task` `action=verify` (`taskId=competitor:<id>`, with optional
+   `ownUrl`/`executionRef`/`verificationNote`) re-runs the deterministic coverage
    check for a task. It reports covered/partial/gap, and target_missing or fetch_failed as
-   explicit failures — never treat those as success. `get_competitor` `view=tasks`
+   explicit failures — never treat those as success. `get_tasks` `source=competitor_action`
    lists the queue (with `limit`) and accepts `id` for one detail; use it for status, priority,
-   acceptance criteria and verification history. Work-order writes are on `manage_competitor`;
+   acceptance criteria and verification history. Task lifecycle writes are on `manage_task`
+   (`run`/`dismiss`/`verify`); creation stays on `manage_competitor` `action=create_action`;
    the read view does not change state.
 6. **Account for it**: `get_workspace` `view=events` records the loop (what ran, what changed),
    and `get_workspace` `view=receipts` holds CMS proof when a fix was applied. Report what

@@ -43,8 +43,9 @@ page into a new page.
 2. `get_gsc` `view=query_coverage` with up to 10 candidate `pages` — which URL Google already
    associates with the intent, its position/impressions, and whether the landing page changed.
 3. `get_page` `view=content` (one proposal by `proposalId` or `slug`) or `get_workspace`
-   `view=content` (one site's proposals) — existing proposals and drafts; a claimed source
-   (`claimedAt` or `lifecycle.doNotRepropose`) must not be proposed again.
+   `view=content` (every accessible site's proposals, or one site with `siteId`) — existing
+   proposals and drafts; a claimed source (`claimedAt` or `lifecycle.doNotRepropose`) must not
+   be proposed again.
 4. `get_page` `view=links` plus the live page's headings (`inspect_url` `view=facts` or
    `view=body`) — the sections an existing page already covers. A refresh outline is the
    difference, not a rewrite.
@@ -58,7 +59,7 @@ improve_existing/consolidate, and the outline does not repeat an existing page's
    outline and targetQueries. When a competitor page is the source, pass
    `sourceRef {kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`; the proposal stays
    attributable and the brief reads that page's stored facts. It creates the pending proposal;
-   approval stays in the console.
+   approve it with `manage_task` `action=approve` (or in the console).
 2. `manage_content` `action=brief` — without `confirm` it reads the latest brief; with
    `confirm:true` + idempotency key it generates a new version from local evidence only. Read
    it with `get_page` `view=content`; its `coverage` questions, information-gain gaps and
@@ -75,8 +76,9 @@ improve_existing/consolidate, and the outline does not repeat an existing page's
    `outline_coverage`, `question_coverage` and `citation_coverage` are stop signals. Fix the
    draft or the target; do not override the check.
 
-approve/reject/publish/verify/close/reopen stay in the console. A human approval authorizes
-publication, not a traffic outcome.
+approve/reject/mark_published/verify/reopen run through `manage_task`
+(`taskId=proposal:<id>` or `content:<id>`); a human can still act in the console. A human
+approval authorizes publication, not a traffic outcome.
 
 ## Content lifecycle
 
@@ -84,13 +86,15 @@ A source is claimed when a proposal is created; from then on the intent is a wor
 suggestion. Read `get_workspace` `view=content` (or `get_page` `view=content`) before
 proposing: rows carry `cycle`, `claimedAt`, `closedAt`, `closeReason` and a `lifecycle`
 block. If `lifecycle.doNotRepropose` is true, do not propose that source again — including
-closed work items and regressions; reopening is a console action that starts a new cycle on the
-same proposal. When the human says the fix already shipped outside a proposal, ask them to
+closed work items and regressions; reopening is `manage_task` `action=reopen` (or the same
+action in the console) and starts a new cycle on the same proposal. When the human says the fix
+already shipped outside a proposal, ask them to
 record it in the console (or dismiss the source); a second proposal would claim a source that
 is already evidenced.
 
-The agent proposes and drafts only. approve/reject/publish/verify/close/reopen happen in the
-console. Publish is not verified: `implementation` is a live recheck, and the T+28/T+56
+The agent proposes and drafts with `manage_content`; the lifecycle (approve/reject/
+mark_published/verify/reopen) runs through `manage_task`. Publish is not verified:
+`implementation` is a live recheck, and the T+28/T+56
 `outcome` is a machine fact. Report the stage, `dueAt` and `dataThrough` the server returns;
 never assert that a change succeeded, and never recompute a window yourself.
 
@@ -103,12 +107,14 @@ projection, not approval, and an empty plan is not a reason to invent demand.
 
 ## Orders
 
-`get_site` `view=content_tasks` reads the content tasks and internal-link tasks
-backlogs (rows capped at 50, with total and truncated flags). Queue them with
+`get_tasks` (`view=list`, `source=content_order` or `source=link_order`) reads the content
+and internal-link task backlogs, with the actions each row accepts. Queue them with
 `manage_content` `action=queue_tasks` or `action=queue_link_tasks`; both are
-preview-first and idempotent. Execute or dismiss a task with `action=run_task` or
-`action=dismiss_task`. Applying or reverting a link task writes CMS page bodies, so
-those stay in the console, like approve/publish.
+preview-first and idempotent. Run or dismiss a content order with `manage_task`
+`action=run`/`action=dismiss` (`taskId=order:<id>`); content-index tasks are not runnable.
+Apply or revert a link task with `manage_task` `action=apply`/`action=revert`
+(`taskId=link:<id>`). Apply and revert write CMS page bodies, so read `get_site` `view=cms`
+first, preview, then confirm.
 
 ## Outcome after publish
 
@@ -129,8 +135,8 @@ Publication is not a ranking or traffic result: `observing` means the window is 
 missing window means "no conclusion yet", not zero. Never call partial or captured success
 yourself; the verdict is a machine fact. If the query's proposal is `observing` or `closed`
 (`lifecycle.doNotRepropose`), do not open a new work item for that same query — cannibalization
-included — even when the measured result looks unsuccessful; rework or reopen the same proposal
-in the console.
+included — even when the measured result looks unsuccessful; rework it, or reopen the same
+proposal with `manage_task` `action=reopen`.
 
 ## Discipline
 

@@ -37,8 +37,8 @@ to evidence, not a checklist.
   `inspect_url` (`get_research` `view=workbench` also needs it). `sites:read` covers
   `get_competitor`; `research:read` covers `get_research`; `keywords:read` covers
   `get_keywords`; `rules:read` covers `get_rule`. Writes: `sites:write` for `manage_site`
-  and `manage_competitor`; `audits:write` for `manage_audit`, `manage_share`, `manage_geo`
-  and `manage_content`; `keywords:write` for `manage_keywords` (implies read);
+  and `manage_competitor`; `audits:write` for `manage_audit`, `manage_task`, `manage_share`,
+  `manage_geo` and `manage_content`; `keywords:write` for `manage_keywords` (implies read);
   `monitoring:write` for `manage_monitoring`; `research:write` for `run_research` and
   `run_geo_sample`. Each tool description names its scope; do not infer per-action scopes.
 - The free face (`ai-crawler-readiness`) needs no key.
@@ -65,7 +65,7 @@ to evidence, not a checklist.
 | Which competitor topic should we write next? | `get_competitor` with `view=opportunities` — topic clusters ranked by a 0–100 priority from coverage, demand evidence, business fit, differentiation and effort, each with `nextAction` (create_brief / refresh / consolidate / watch). Read `readiness.blockers` first; items with neither coverage nor demand are `scored=false` and must not be shown as zero-priority. Unverified demand keeps a low baseline, not zero demand. `view=gaps` is only the page-level near-duplicate check. |
 | Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
 | Drafting, refreshing or rewriting an article | `get_site` with `view=content_profile` — tone, structure, audience, do/don't and citation policy; `state=missing` never blocks reads. `view=content_profile_suggest` returns deterministic style metrics from up to 4 own-site pages. Then read the proposal, latest brief and draft with `get_page` `view=content`. Load the `content-production` reference before writing. |
-| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief) → `action=draft`; approve/reject/publish/verify/close/reopen stay in the console. |
+| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief) → `action=draft`; drive its lifecycle with `manage_task` (`taskId=content:<id>`: approve/reject/mark_published/verify/reopen). |
 | Check a draft before human review | `get_page` with `view=content_check` — deterministic duplicate, cannibalism, outline and question checks on the latest draft or a supplied body; no write. |
 | What is planned for this month? | `get_site` with `view=content_plan` (optional `month=YYYY-MM`) — clusters, proposals and existing/new page counts; a projection, not an approval. |
 | Did a published article move the needle? | `get_page` with `view=content_outcome` (`proposalId`) — T+28/56 machine windows and control pages when available; read-only. `measure=page_demand` reads page impressions; `measure=query_landing` reads query landing-page competition (leader/non-leader share) with the `cannibalization` block (query, baseline, both windows, reduction, reason) — report that evidence, never recompute from page impressions. `observing`/missing/`insufficient` (no data or unpaid) is not failure. |
@@ -142,8 +142,13 @@ Choose the smallest surface that answers the question; do not walk the whole too
   stored research SERP), `manage_competitor` `action=add_target`, `action=analyze_gaps` /
   `view=articles`; use `action=consensus` and `action=score_draft` for coverage evidence, then
   `manage_content` `action=propose` (pass the competitor `sourceRef`), `action=brief` and
-  `action=draft`; check the draft with `get_page` `view=content_check`. approve/reject/publish/
-  verify/close/reopen stay in the console.
+  `action=draft`; check the draft with `get_page` `view=content_check`. The lifecycle then
+  runs through `manage_task` (`taskId=proposal:<id>` or `content:<id>`).
+- **Task lifecycle** → one write entry: `manage_task` with `taskId` in
+  `<source>:<id>` form. Creation stays on the domain tools (`manage_audit`
+  `action=propose`, `manage_content` `action=queue_tasks`/`action=queue_link_tasks`,
+  `manage_competitor` `action=create_action`); do not look for a separate approve,
+  apply, run or verify tool.
 - **Several sites** → `get_workspace` with `view=opportunities` and 1-10 `siteIds`; do not loop
   `get_workspace` `view=insights` once per site.
 - **Beyond the tools** (hundreds of URLs, scheduled work) → use the REST API described by
@@ -212,7 +217,9 @@ work in a browser.
    rule now passes. Add
    `expect` (1–5 fields: `title`, `meta_description`, `canonical`, `h1`, `meta_robots`) to have
    the console read those fields from the same live fetch; `implementationVerified` reports
-   whether every declared value matched. A field match is not a ranking result.
+   whether every declared value matched. A field match is not a ranking result. This action
+   only takes `findingStateId`; re-verify an applied proposal with `manage_task`
+   `action=verify` and `taskId=proposal:<id>`.
 4. `get_audit` with `view=compare` → when the change is broad or spans pages/templates.
 5. Outcome → read the effect window: 28-day baseline vs 14 days from the change day +3 (after GSC
    settles), with control pages when available.
@@ -222,8 +229,8 @@ work in a browser.
    `state=deployed` + `deployedAt` once it is live, `state=verified` only after a live recheck;
    add `affectedUrls` so the next round can re-check directly. Omitted lifecycle means unknown,
    not deployed. For a CMS write, also cite the receipt: `get_workspace` (`view=receipts`,
-   optional `publicationId` for one detail) returns applied fields, live state, regression
-   watch and share status — proof of the write, not a ranking result.
+   `receiptId` for one detail) returns applied fields, live state, regression watch,
+   share status and the measured outcome — proof of the write, not a ranking result.
 
 A code change does not resolve an insight: fix → verify with the action's `verifyWith` →
 worklog (`outcome: "passed"`, `state: "verified"`, `affectedUrls`) → re-read `get_workspace`
@@ -260,13 +267,18 @@ same response also carries `queuePosition` and `queueEtaSeconds`. Poll `get_audi
 - `manage_audit` `action=propose` — when a change needs a human decision, write a pending
   proposal with a title, summary, rationale and 1–20 changes. It needs `audits:write` and never
   edits the site.
-- A person approves or rejects it in the console. Approval authorizes the change, not execution:
-  apply it yourself with `manage_audit` `action=apply`, then verify with `action=verify`.
-- `manage_audit` `action=apply` needs the site's agent-apply switch, which is off by default;
-  check `get_site` `view=cms` first. When it is off, preview/apply fails — leave the change as
-  a proposal for a human to apply in the console.
-- `get_audit` with `view=fix_tasks` — read the decision, including any rejection note, before
+- `manage_task` is the only write entry for a task's lifecycle: pass `taskId`
+  (`proposal:<id>`) and `action=approve | reject | mark_applied | apply | verify`. Every write
+  previews until `confirm:true` with a unique idempotency key; approval authorizes the change,
+  not execution.
+- `manage_task` `action=apply` on a proposal is a CMS write and needs the site's agent-apply
+  switch, which is off by default; check `get_site` `view=cms` first. When it is off, apply
+  fails — leave the change as a proposal (or `action=mark_applied` after a human executes it)
+  instead of retrying.
+- `get_tasks` (`filter=needs_you` for pending decisions, `filter=history` for decided ones;
+  `view=detail` for the note) — read the decision, including any rejection note, before
   proposing again. Expired proposals say expired; an identical pending proposal is deduplicated.
+  The row's `actions[]` is exactly what `manage_task` accepts.
 
 ## Content production
 
@@ -279,11 +291,14 @@ the deterministic draft gate, `get_site` `view=content_plan` for the month and `
 `view=content_outcome` for T+28/56. The brief does not embed the style profile: the profile
 guides the agent writing the body, while brief acceptance stays deterministic.
 
-Content lifecycle: creating a proposal claims its source, so read the site's proposals and
-`lifecycle.doNotRepropose` before proposing and never re-propose a claimed or closed intent —
+Content lifecycle: creating a proposal claims its source, so read `get_workspace`
+`view=content` (every accessible site, or one with `siteId`) and `lifecycle.doNotRepropose`
+before proposing and never re-propose a claimed or closed intent —
 for a cannibalization query that means no new work item while its proposal is
-`observing` or `closed`. The agent proposes and drafts only; approve, reject, publish, verify,
-close and reopen happen in the console. Publish is not verified: `implementation` comes from a
+`observing` or `closed`. The agent proposes and drafts with `manage_content`; the lifecycle
+(approve, reject, mark_published, verify, reopen) runs through `manage_task`
+(`taskId=proposal:<id>` or `content:<id>`), and a human can still act in the console.
+Publish is not verified: `implementation` comes from a
 machine recheck, and the T+28/T+56 `outcome` is a machine fact — report its stage, dueAt and
 dataThrough, never claim success. When `measure=query_landing`, report the query,
 qualifying pages baseline→window, leader/non-leader share, reduction and reason from the
