@@ -45,6 +45,14 @@ normalized the way ingestion stores it (tracking parameters and fragment dropped
 domain matches every cited URL on it. This is evidence, not a visibility score, Share of
 Model or rank inside an answer.
 
+`view=prompt_sources` turns the same window and set into a placement worklist: one row per
+prompt with `answers`, `mentions`, `ownCitations` and the top third-party pages/domains the
+answers actually cited (`limit` 1-10; `pageCount`/`domainCount` are the distinct totals before
+the slice). Own-domain citations stay in `ownCitations` and out of the source lists. Rows sort
+non-branded and uncited first. Use it when a prompt has samples but no site citation: the
+listed sources are the pages an engine already trusts for that question, and each page URL or
+domain can be passed back to `view=citing` for the exact answers.
+
 `manage_geo` creates or edits the fixed prompt set (`action=create_set|add_prompts|archive_prompt|update_set`;
 preview until `confirm:true` with a unique idempotency key). `run_geo_sample` spends the
 account's own DataForSEO budget on that set. One answer = one prompt × engine × sample; a
@@ -75,6 +83,7 @@ the title. Do not infer an AI Overview effect: no AIO samples are collected.
 - Referrals: which AI hosts sent sessions and how the previous window compares.
 - Machine files: whether robots.txt / llms.txt / markdown were read at all.
 - GEO ledger: answers, mentions, citations and cited pages, each with its sample size and date.
+- Citation targets: for sampled prompts without a site citation, the third-party pages/domains cited (`view=prompt_sources`).
 - Citation drill-down: which prompts/engines/models cited a page or domain (`view=citing`), not just the count.
 
 Never claim a ranking inside an AI answer, a citation rate, or "AI traffic is down" unless the

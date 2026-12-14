@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-10.2"
+  version: "2026-12-14.1"
 ---
 
 # visdenda-agent
@@ -72,7 +72,7 @@ to evidence, not a checklist.
 | Is this a new page or a refresh of an existing one? | `get_research` `view=workbench` gives the per-keyword action (improve existing / create page / monitor / consolidate), then `get_gsc` `view=query_coverage` shows the URL Google already associates with the intent. Read the `content-production` reference before opening a proposal. |
 | Is the site indexed, and can I trigger a check? | `get_site` `view=index` (latest job + daily quota) and `manage_site` `action=index` (`source=sitemap|audit|urls`; preview then confirm + idempotency). |
 | How much an account called, and its limits | `get_workspace` with `view=usage` — account-level usage, quota counts, 30-day research spend, spend by site and by tool (SERP / keyword ideas / keyword metrics), and the per-call budget. |
-| Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. Drill into a cited page/domain with `view=citing` (`url` or `domain`, same window/set) to see which prompts, engines and models cited it. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`; `profile=economy|balanced|thorough` trades cost for model tier, and each answer records its model. |
+| Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. `view=prompt_sources` lists the third-party pages/domains cited per prompt (the placement target list); drill into one with `view=citing` (`url` or `domain`, same window/set) to see which prompts, engines and models cited it. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`; `profile=economy|balanced|thorough` trades cost for model tier, and each answer records its model. |
 | Setting up or changing what gets measured | `manage_geo` `action=create_set|add_prompts|archive_prompt|update_set` — edit the fixed prompt set under `audits:write`; each action previews until `confirm:true` with an idempotency key. |
 
 ## Before any site work
@@ -120,7 +120,9 @@ Choose the smallest surface that answers the question; do not walk the whole too
   a source, `get_geo_ledger` `view=answers` returns
   the raw answer and the URLs it annotated, and `view=citing` (`url` or `domain`) returns
   every answer in the same window and set that cited that page, with prompt, engine, model
-  and the matched URLs.
+  and the matched URLs. `view=prompt_sources` groups the same window by prompt and lists the
+  top third-party pages/domains the answers cited (with distinct totals before the slice),
+  which is the placement worklist when a prompt has samples but no site citation.
   Citations are the URLs the answer annotated, not retrieval candidates; rates are per
   answer, not a visibility score.
 - **Resuming a site** → `get_site` with `view=handoff` (default 7 days): the latest worklog
