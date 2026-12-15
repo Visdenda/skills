@@ -5,10 +5,13 @@
 
 ## Start from observed behavior
 
-`get_site` with `view=ai` reads probe data for the last 7, 28 or 30 days: hits by agent, previous-window
-delta, markdown negotiation, machine-file reads, AI referral hosts and robots violations.
-If the site has no probe data it returns `na` with a reason. That is not zero traffic and
-not proof that AI bots ignore the site.
+`get_site` with `view=ai` answers "what do I do next" for AI access over the last 7, 28 or 30 days:
+the default read returns `summary` (crawler hits, unserved requests, unservedPct) and up to three
+`nextActions` ordered by severity (fix server errors, unblock blocked paths, create or redirect
+404/410, improve answerability). Use `detail=true` when you need the raw blocks as evidence: hits
+by agent, previous-window delta, markdown negotiation, machine-file reads, AI referral hosts and
+robots violations. If the site has no probe data it returns `na` with a reason. That is not zero
+traffic and not proof that AI bots ignore the site.
 
 `get_site` with `view=crawler_gaps` adds the actionable layer: paths AI/search crawlers requested that 404/410,
 paths blocked by robots or 403, and whether robots.txt / llms.txt / sitemap.xml were fetched.
