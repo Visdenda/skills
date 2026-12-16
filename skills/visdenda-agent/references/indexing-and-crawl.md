@@ -17,7 +17,13 @@ For every URL keep these apart:
 
 ## Read the evidence
 
-- `get_site` — counts and per-page rows for known gaps.
+- `get_site` with `view=index` — the latest GSC index inspection job and daily
+  inspection quota, plus the sitemap snapshot read: totals, paginated per-page rows
+  (status, coverage, canonical drift, orphan, last change), status facets
+  (indexed / partial / not-indexed / excluded / unknown / drift / orphan), not-indexed
+  causes, and pending/recent counts. Optional `status`, `q` (URL substring), `limit`
+  and `offset` filter and paginate the rows. An `unknown` row has no verdict yet; it is
+  not a missing page.
 - `get_page` — one URL across index verdict, findings, search and AI fetches.
 - `get_page` with `view=context` — rendered signals captured by the browser extension
   (server HTML vs rendered DOM, 24h capture). Only when that capture exists; otherwise it is
