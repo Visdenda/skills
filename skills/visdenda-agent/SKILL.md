@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-14.2"
+  version: "2026-12-16.1"
 ---
 
 # visdenda-agent

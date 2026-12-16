@@ -28,7 +28,7 @@ For a weekly question ("what changed this week?"), start with `get_gsc` (`view=w
 instead of stacking per-dimension reads. The server pre-computes four digests so you do not
 have to re-rank raw rows yourself:
 
-- `get_gsc` with `view=quick_wins` — striking-distance queries (position 4-20, above-median impressions)
+- `get_gsc` with `view=quick_wins` — striking-distance queries (position 5-20, above-median impressions)
   with the page, CTR and potentialClicks measured against the site's own top-position CTR.
 - `get_gsc` with `view=cannibalization` — queries split across competing pages: the leader's impression
   share and each page's position and clicks, ordered by clicks landing on non-leader pages.
@@ -49,7 +49,7 @@ Four starting buckets, ordered by what usually pays first:
 
 | Bucket | Signal | Action | First tool |
 | --- | --- | --- | --- |
-| A | Position 4-20, impressions above the site median | Protect and strengthen the page: title/snippet work or a small content gap | `get_gsc` (`view=quick_wins`) |
+| A | Position 5-20, impressions above the site median | Protect and strengthen the page: title/snippet work or a small content gap | `get_gsc` (`view=quick_wins`) |
 | B | Position 16-40 with real impressions | Deepen the content, add internal links, check intent match; do not estimate clicks from a CTR benchmark above position 20 | `get_gsc` (`view=queries`) + `get_page` |
 | C | Position 1-10, high impressions, low CTR | Check SERP features, intent and the snippet before rewriting | `get_page` |
 | D | Queries newly appearing for a page | Decide whether to expand the existing page or build a new one | `get_gsc` (`view=query_coverage`) |
