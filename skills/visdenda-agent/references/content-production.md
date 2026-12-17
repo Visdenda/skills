@@ -1,7 +1,22 @@
 # Plan, brief, draft and check content
 
 > Part of the visdenda-agent skill. Back to https://visdenda.com/skills/visdenda-agent/SKILL.md.
-> Read this when the task matches: Match the site's style, confirm coverage, then brief → draft → check with deterministic gates.
+> Read this when the task matches: Match the site's business context and style, confirm coverage, then brief → draft → check with deterministic gates.
+
+## Business context before the style profile
+
+Read `get_site` `view=profile` (`siteId`) or `view=site_context` before ranking a cluster or
+drafting a brief. The site business profile supplies audiences, content pillars, offers,
+competitor domains and key pages. When `profile` is null, `get_competitor`
+`view=opportunities` keeps fit unknown (it reweights the score instead of zeroing it),
+`manage_content` `action=brief` adds a risk, caps confidence below high and falls back to
+`briefContext` or null for audience and angle. Propose the business profile from page and
+search evidence with `manage_site` `action=profile` (preview, then `confirm:true` +
+idempotency key; requires `sites:write`); a human confirms it in the console. If the
+connection lacks `sites:write`, tell the human to reconnect with the Sites Act scope or
+issue a key that has it; do not retry the write or fake the profile. This is separate from
+the content style profile below: the business profile feeds brief inputs and opportunity
+fit; the style profile guides prose.
 
 ## Match the site's writing before drafting
 

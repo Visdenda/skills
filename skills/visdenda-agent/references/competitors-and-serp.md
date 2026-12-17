@@ -19,6 +19,12 @@ target, say so; never substitute a different domain.
   watch. `readiness.blockers` names missing baseline/profile/demand inputs; items missing both
   coverage and demand are `scored=false` and must not be presented as 0-priority. A missing
   GSC/keyword/SERP row is reported as unverified and keeps a baseline, not zero.
+  - If `readiness.blockers` includes the site profile, read `get_site` `view=profile`
+    and propose it with `manage_site` `action=profile` (preview, then `confirm:true` +
+    idempotency key; needs `sites:write`) before treating fit as a ranking input. Fit
+    unknown reweights the priority (demand 45%, gap 35%, differentiation 20%) and is not
+    zero fit. If the connection lacks `sites:write`, tell the human to reconnect with the
+    Sites Act scope or issue a key that has it.
   - Before picking a cluster, cross-check `get_research` `view=workbench` (`siteId`,
     `window=28`) for terms with search volume but no own ranking page: that demand never
     appears here as an opportunity, so a GSC-only cluster is not the whole demand picture.

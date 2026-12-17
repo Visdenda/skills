@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-16.2"
+  version: "2026-12-17.1"
 ---
 
 # visdenda-agent
@@ -56,6 +56,7 @@ to evidence, not a checklist.
 | No site chosen, or only a domain | `get_workspace` with `view=sites` — attention order; resolve the domain to a `siteId`. |
 | Key owns no sites | `manage_site` `action=add` → `action=verify` (Google-bound sites skip manual verification) → `manage_audit` `action=run`. |
 | Is this site ready, and what data does it have? | `get_site` with `view=readiness` — verification plus Search Console / GA4 / collector / DataForSEO connection. Read it before research, audits or writes. |
+| Business model, audience, competitors or key pages unknown | `get_site` with `view=profile` (or `view=site_context`) — the site's business brief and landscape. When `profile` is null, propose one with `manage_site` `action=profile` (`sites:write`; preview then confirm + idempotency key); a missing brief keeps competitor fit unknown and caps content-brief confidence. |
 | Run history or a delta | `get_site` with `view=status` — runs, changes and GSC in one read. |
 | Resuming earlier work | `get_site` with `view=handoff` — latest worklog note, fix re-checks, audit/GEO runs and their evidence refs. It is account+site scoped, so a rotated or deleted key does not erase it. Then read `view=worklog` for the full log. |
 | What happened across proposals, receipts, fixes and audits | `get_workspace` with `view=events` — account-level Loop Event log; use `since`/`cursor` for increments and re-read the linked resource before acting. |
@@ -66,9 +67,9 @@ to evidence, not a checklist.
 | Which page should I write or fix next? | `get_research` with `view=workbench` (`siteId`, optional `reportId`, `window=28|90`) — joins the latest keyword report with GSC query×page rows and returns one row per keyword: current page, position, impressions, action (improve existing / create page / monitor / consolidate), deterministic score and reason. Without GSC it returns `coldStart: true` rows ranked by volume × KD × intent. Needs both `research:read` and `audit:read`; zero vendor cost. |
 | What changed since the last research run? | `get_research` with `view=compare` (`reportId` + `baselineReportId`) — added/removed/changed keyword or SERP rows. |
 | Who is competing on these queries, and can I add them? | `get_competitor` with `view=discovery` — candidates from the latest keyword compare plus the site's stored research SERP snapshots (`sources`/`sampleUrls` say which evidence); promote one with `manage_competitor` `action=add_target` (`siteId` + bare `domain`, preview then `confirm:true` + idempotency key). |
-| Which competitor topic should we write next? | `get_competitor` with `view=opportunities` — topic clusters ranked by a 0–100 priority from coverage, demand evidence, business fit, differentiation and effort, each with `nextAction` (create_brief / refresh / consolidate / watch). Read `readiness.blockers` first; items with neither coverage nor demand are `scored=false` and must not be shown as zero-priority. Unverified demand keeps a low baseline, not zero demand. `view=gaps` is only the page-level near-duplicate check. |
+| Which competitor topic should we write next? | `get_competitor` with `view=opportunities` — topic clusters ranked by a 0–100 priority from coverage, demand evidence, business fit, differentiation and effort, each with `nextAction` (create_brief / refresh / consolidate / watch). Read `readiness.blockers` first; if the site profile is missing, read `get_site` `view=profile` and propose it with `manage_site` `action=profile` before treating fit as a ranking input. Items with neither coverage nor demand are `scored=false` and must not be shown as zero-priority. Unverified demand keeps a low baseline, not zero demand. `view=gaps` is only the page-level near-duplicate check. |
 | Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
-| Drafting, refreshing or rewriting an article | `get_site` with `view=content_profile` — tone, structure, audience, do/don't and citation policy; `state=missing` never blocks reads. `view=content_profile_suggest` returns deterministic style metrics from up to 4 own-site pages. Then read the proposal, latest brief and draft with `get_page` `view=content`. Load the `content-production` reference before writing. |
+| Drafting, refreshing or rewriting an article | `get_site` with `view=profile` for business context (offers, audiences, pillars, key pages; missing profile keeps brief confidence below high — propose with `manage_site` `action=profile`), then `get_site` with `view=content_profile` for tone, structure, audience, do/don't and citation policy; `state=missing` never blocks reads. `view=content_profile_suggest` returns deterministic style metrics from up to 4 own-site pages. Then read the proposal, latest brief and draft with `get_page` `view=content`. Load the `content-production` reference before writing. |
 | Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief) → `action=draft`; drive its lifecycle with `manage_task` (`taskId=content:<id>`: approve/reject/mark_published/verify/reopen). |
 | Check a draft before human review | `get_page` with `view=content_check` — deterministic duplicate, cannibalism, outline and question checks on the latest draft or a supplied body; no write. |
 | What is planned for this month? | `get_site` with `view=content_plan` (optional `month=YYYY-MM`) — clusters, proposals and existing/new page counts; a projection, not an approval. |
@@ -84,7 +85,7 @@ to evidence, not a checklist.
 A site that is not in this account, or not verified, has nothing to optimize — conclusions
 drawn on it are unfounded. Check first, stop early, and send the human to the console.
 
-1. Resolve the domain to a `siteId` (`get_workspace` `view=sites`). If the site is not
+1. Resolve the domain (`siteId` bare host on site tools, or `get_workspace` `view=sites` with `domain=`). If the site is not
    listed, stop: `manage_site` `action=add`, then `action=verify`. Do not substitute a
    different site, and never research a site that was not added.
 2. Read `get_site` `view=readiness`. Research, audits and writes require
@@ -97,6 +98,12 @@ drawn on it are unfounded. Check first, stop early, and send the human to the co
 4. When a source is missing, say which one is missing and that the number is unknown — not
    zero — then stop the part of the task that depends on it. Continue only with the sources
    that are connected.
+5. Before ranking competitor opportunities or drafting a brief, read `get_site`
+   `view=profile` (and `view=content_profile` before writing). A missing site profile leaves
+   competitor fit unknown, adds a brief risk and caps brief confidence below high; propose it
+   with `manage_site` `action=profile` (requires `sites:write`). If the connection lacks
+   that scope, ask the human to reconnect with the Sites Act scope or issue a key that has
+   it; do not retry the write or substitute a different tool.
 
 ## Work shape
 
@@ -176,11 +183,11 @@ work in a browser.
 | What to fix first | [Prioritize, report and hand back](references/prioritization-and-reporting.md) | `get_workspace` (`view=opportunities`) |
 | Audit details, findings, or a fix to verify | [Technical audit: from finding to verified fix](references/technical-audit.md) | `get_audit` (`view=findings`) |
 | Internal links or topic clusters | [Internal links and topic clusters](references/internal-links.md) | `get_page` (`view=links`) |
-| Draft, refresh or plan content | [Plan, brief, draft and check content](references/content-production.md) | `get_site` (`view=content_profile`), then `get_page` (`view=content`) |
+| Draft, refresh or plan content | [Plan, brief, draft and check content](references/content-production.md) | `get_site` (`view=profile`), `get_site` (`view=content_profile`), then `get_page` (`view=content`) |
 | A fix must be applied through a CMS, or the user asks what can be edited | [Platform-aware fixes and CMS write paths](references/cms-platforms.md) | `get_site` (`view=cms`) |
 | A page is not indexed | [Indexing and crawler gaps](references/indexing-and-crawl.md) | `get_page` (`view=report`) |
 | AI assistants, robots or llms.txt | [AI search: crawlers, referrals, AI Overviews and the GEO ledger](references/ai-search.md) | `get_site` (`view=ai`), `get_site` (`view=crawler_gaps`) or `get_geo_ledger` |
-| Competitor gap or SERP question | [Competitors and SERP research](references/competitors-and-serp.md) | `get_competitor` |
+| Competitor gap or SERP question | [Competitors and SERP research](references/competitors-and-serp.md) | `get_site` (`view=profile`), then `get_competitor` (`view=opportunities`) |
 | Field meanings, `na`, contracts or quotas | [Data contracts: freshness, missing data and quotas](references/data-contracts.md) | `get_page` (`view=report`) |
 
 ## Budget
@@ -290,12 +297,15 @@ same response also carries `queuePosition` and `queueEtaSeconds`. Poll `get_audi
 
 Writing, refreshing or planning content has its own playbook: read
 [content-production](references/content-production.md) before the first proposal. In short:
-`get_site` `view=content_profile` for the site's tone and audience (a missing profile never
-blocks reads; `view=content_profile_suggest` samples deterministic metrics), `get_page`
-`view=content` for the proposal, latest brief and draft, `get_page` `view=content_check` for
-the deterministic draft gate, `get_site` `view=content_plan` for the month and `get_page`
-`view=content_outcome` for T+28/56. The brief does not embed the style profile: the profile
-guides the agent writing the body, while brief acceptance stays deterministic.
+`get_site` `view=profile` for business context (audiences and content pillars become brief
+defaults; a missing profile adds a risk and caps brief confidence below high — propose it with
+`manage_site` `action=profile`), `get_site` `view=content_profile` for the site's tone and
+audience (a missing profile never blocks reads; `view=content_profile_suggest` samples
+deterministic metrics), `get_page` `view=content` for the proposal, latest brief and draft,
+`get_page` `view=content_check` for the deterministic draft gate, `get_site`
+`view=content_plan` for the month and `get_page` `view=content_outcome` for T+28/56. The
+brief does not embed the style profile: the profile guides the agent writing the body, while
+brief acceptance stays deterministic.
 
 Content lifecycle: creating a proposal claims its source, so read `get_workspace`
 `view=content` (every accessible site, or one with `siteId`) and `lifecycle.doNotRepropose`
@@ -319,7 +329,7 @@ If the human says a fix already shipped outside a proposal, ask them to record i
 - [Search performance and opportunity analysis](https://visdenda.com/skills/visdenda-agent/references/gsc-performance.md) — Windows, declines, CTR gaps and cannibalization without inventing causality.
 - [Technical audit: from finding to verified fix](https://visdenda.com/skills/visdenda-agent/references/technical-audit.md) — Explain the finding, fix the page, re-check the rule, then decide what else changes.
 - [Internal links and topic clusters](https://visdenda.com/skills/visdenda-agent/references/internal-links.md) — Read the crawl snapshot, fix reachability and anchors, then re-run the audit.
-- [Plan, brief, draft and check content](https://visdenda.com/skills/visdenda-agent/references/content-production.md) — Match the site's style, confirm coverage, then brief → draft → check with deterministic gates.
+- [Plan, brief, draft and check content](https://visdenda.com/skills/visdenda-agent/references/content-production.md) — Match the site's business context and style, confirm coverage, then brief → draft → check with deterministic gates.
 - [Platform-aware fixes and CMS write paths](https://visdenda.com/skills/visdenda-agent/references/cms-platforms.md) — Read the write path before proposing; only ship fields the platform can write.
 - [Indexing and crawler gaps](https://visdenda.com/skills/visdenda-agent/references/indexing-and-crawl.md) — Unknown is not missing; a blocked or 404 path is a concrete task.
 - [AI search: crawlers, referrals, AI Overviews and the GEO ledger](https://visdenda.com/skills/visdenda-agent/references/ai-search.md) — Read what AI bots actually did and which fixed prompts cite the site; do not treat an empty sample as absence.
