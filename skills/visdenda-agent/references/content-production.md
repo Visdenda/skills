@@ -70,6 +70,13 @@ improve_existing/consolidate, and the outline does not repeat an existing page's
 
 ## Brief, draft, check
 
+Before generating a brief, check whether demand and SERP evidence are cached. When they are
+missing, run `run_research` `tool=metrics` / `tool=serp` first — its preview already returns
+the cost estimate, so a separate `get_research` `view=estimate` call is optional. A brief
+generated without SERP/demand evidence still returns `risks` and stays low confidence; that
+is missing evidence, not a missing site profile. Regenerate after research rather than
+drafting blind.
+
 1. `manage_content` `action=propose` — kind new_page or refresh, with targetSlug, title,
    outline and targetQueries. When a competitor page is the source, pass
    `sourceRef {kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`; the proposal stays
@@ -77,23 +84,33 @@ improve_existing/consolidate, and the outline does not repeat an existing page's
    approve it with `manage_task` `action=approve` (or in the console).
 2. `manage_content` `action=brief` — without `confirm` it reads the latest brief; with
    `confirm:true` + idempotency key it generates a new version from local evidence only. Read
-   it with `get_page` `view=content`; its `coverage` questions, information-gain gaps and
-   `acceptance` bounds are the writing target. A competitor-sourced brief also carries a
-   `competitor` block (domain, angle, questions, sections to add) and merges those questions
-   into `coverage`/outline, so the draft gate checks them. If the proposal has
-   `briefContext` (audience/thesis/proofAssets/comparisonCriteria/language), the brief exposes
-   it as `authorContext`; use that proof and those comparison columns instead of inventing
-   product claims. Never copy the competitor body; use it only as evidence.
+   it with `get_page` `view=content`; its text includes `risks` and `acceptance` bounds, and
+   its `coverage` questions and information-gain gaps are the writing target. The draft body
+   is omitted from structured content by default; pass `includeDraftBody:true` only when you
+   need to read the full body. A competitor-sourced brief also carries a `competitor` block
+   (domain, angle, questions, sections to add) and merges those questions into
+   `coverage`/outline, so the draft gate checks them. If the proposal has `briefContext`
+   (audience/thesis/proofAssets/comparisonCriteria/language), the brief exposes it as
+   `authorContext`; use that proof and those comparison columns instead of inventing product
+   claims. Never copy the competitor body; use it only as evidence. Generating a new brief on
+   an approved proposal makes approval stale; the response says so and you must re-approve.
 3. `manage_content` `action=draft` with the body — appends a draft version and returns the
-   deterministic checks. Submit a new version instead of editing in place.
+   deterministic checks (pass count plus non-pass detail). Submit a new version instead of
+   editing in place; a new draft on an approved proposal makes approval stale and needs
+   re-approval before mark_published.
 4. `get_page` `view=content_check` — re-run the gate on the latest draft (or a supplied
    `body`) without writing. `duplicate` (site MinHash), `cannibalism` (same core keyword),
-   `outline_coverage`, `question_coverage` and `citation_coverage` are stop signals. Fix the
-   draft or the target; do not override the check.
+   `outline_coverage`, `question_coverage` and `citation_coverage` are stop signals. Text
+   expands warn/fail kind, detail and missing information-gain items; fix the draft or the
+   target instead of overriding the check. `meta_length` is only evaluated when a meta
+   description is supplied (CMS publish path), so MCP drafts do not emit that check.
 
 approve/reject/mark_published/verify/reopen run through `manage_task`
 (`taskId=proposal:<id>` or `content:<id>`); a human can still act in the console. A human
-approval authorizes publication, not a traffic outcome.
+approval authorizes publication, not a traffic outcome. mark_published rejects a stale
+approval with 409; re-approve the current brief/draft first. Default content `verify` title
+expectations tolerate a site-template brand suffix (for example ` · Visdenda`); explicit
+`checks` stay exact.
 
 ## Content lifecycle
 
@@ -116,9 +133,10 @@ never assert that a change succeeded, and never recompute a window yourself.
 ## Monthly plan
 
 `get_site` `view=content_plan` (`siteId`, optional `month=YYYY-MM`) projects the month:
-clusters, proposals and existing/new page counts. It is read-only and needs no confirm. Use
-the workbench rows to decide improve existing vs create page before proposing. The plan is a
-projection, not approval, and an empty plan is not a reason to invent demand.
+clusters, orders, proposals and existing/new page counts; the text includes bounded cluster
+and order rows while the full plan stays in structured content. It is read-only and needs no
+confirm. Use the workbench rows to decide improve existing vs create page before proposing.
+The plan is a projection, not approval, and an empty plan is not a reason to invent demand.
 
 ## Orders
 
