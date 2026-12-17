@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-17.2"
+  version: "2026-12-17.4"
 ---
 
 # visdenda-agent
@@ -70,7 +70,7 @@ to evidence, not a checklist.
 | Which competitor topic should we write next? | `get_competitor` with `view=opportunities` — topic clusters ranked by a 0–100 priority from coverage, demand evidence, business fit, differentiation and effort, each with `nextAction` (create_brief / refresh / consolidate / watch). Read `readiness.blockers` first; if the site profile is missing, read `get_site` `view=profile` and propose it with `manage_site` `action=profile` before treating fit as a ranking input. Items with neither coverage nor demand are `scored=false` and must not be shown as zero-priority. Unverified demand keeps a low baseline, not zero demand. `view=gaps` is only the page-level near-duplicate check. |
 | Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
 | Drafting, refreshing or rewriting an article | `get_site` with `view=profile` for business context (offers, audiences, pillars, key pages; missing profile keeps brief confidence below high — propose with `manage_site` `action=profile`), then `get_site` with `view=content_profile` for tone, structure, audience, do/don't and citation policy; `state=missing` never blocks reads. `view=content_profile_suggest` returns deterministic style metrics from up to 4 own-site pages. Then read the proposal, latest brief and draft with `get_page` `view=content`; its text shows outline, queries, brief risks/acceptance and approval staleness; pass `includeDraftBody:true` to embed the draft markdown in text (and structured). Load the `content-production` reference before writing. |
-| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief; preview via `run_research` is the cost estimate) → `action=draft`; drive its lifecycle with `manage_task` (`taskId=content:<id>`: approve/reject/mark_published/verify/reopen). After changing a brief or draft on an approved proposal, re-approve before mark_published — stale approval returns 409. |
+| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief; preview via `run_research` is the cost estimate) → `action=draft`; drive its lifecycle with `manage_task` (`taskId=content:<id>`: approve/reject/mark_published/verify/recheck/reopen). `recheck` returns a verified task to draft in the same cycle while the original publish date, index watch and outcome windows stay unchanged. After changing a brief or draft on an approved proposal, re-approve before mark_published — stale approval returns 409. On a self-built / no-CMS site, approval arms the server-side live probe: once the deployed page matches, the server records `published` + `verified` automatically — do not ask the human to confirm deployment/HTML or call mark_published or `verify` proactively; read `liveProbe` in the task detail and act only on attention/expiry (stale approval → re-approve; mismatch → check deploy/content and verify manually; expired). Manual mark_published or `verify` remain fallback. |
 | Check a draft before human review | `get_page` with `view=content_check` — deterministic duplicate, cannibalism, outline and question checks on the latest draft or a supplied body; no write. Text gives pass count plus non-pass kind/detail/evidence; `meta_length` is only evaluated when a meta description is supplied (CMS publish path). |
 | What is planned for this month? | `get_site` with `view=content_plan` (optional `month=YYYY-MM`) — clusters, orders, proposals and existing/new page counts in bounded text rows and structured plan; a projection, not an approval. |
 | Did a published article move the needle? | `get_page` with `view=content_outcome` (`proposalId`) — T+28/56 machine windows and control pages when available; read-only. `measure=page_demand` reads page impressions; `measure=query_landing` reads query landing-page competition (leader/non-leader share) with the `cannibalization` block (query, baseline, both windows, reduction, reason) — report that evidence, never recompute from page impressions. `observing`/missing/`insufficient` (no data or unpaid) is not failure. |
@@ -312,7 +312,7 @@ Content lifecycle: creating a proposal claims its source, so read `get_workspace
 before proposing and never re-propose a claimed or closed intent —
 for a cannibalization query that means no new work item while its proposal is
 `observing` or `closed`. The agent proposes and drafts with `manage_content`; the lifecycle
-(approve, reject, mark_published, verify, reopen) runs through `manage_task`
+(approve, reject, mark_published, verify, recheck, reopen) runs through `manage_task`
 (`taskId=proposal:<id>` or `content:<id>`), and a human can still act in the console.
 Publish is not verified: `implementation` comes from a
 machine recheck, and the T+28/T+56 `outcome` is a machine fact — report its stage, dueAt and
@@ -321,7 +321,20 @@ qualifying pages baseline→window, leader/non-leader share, reduction and reaso
 `cannibalization` block; never recompute the verdict from page impressions and never call
 partial/captured success yourself. `insufficient` means no data or unpaid access, not failure.
 If the human says a fix already shipped outside a proposal, ask them to record it in the console
-(or dismiss the source) instead of proposing again.
+(or dismiss the source) instead of proposing again. For a self-built / no-CMS site, approving
+the proposal after the draft gate passes arms a server-side live probe: once the deployed page
+matches (title with brand-suffix tolerance, canonical, and the refresh draft marker), the
+server records `published` and `verified` automatically, starts the T+1/7/14 index watch and
+runs the independent verify. Do not ask the human to confirm deployment/HTML or call
+mark_published or `verify` proactively; read `liveProbe` in the task detail and act only if
+it reports attention (stale approval → re-approve; mismatch → check deploy/content and verify
+manually; expired). Manual mark_published or `verify` remain fallback.
+
+To rework a verified content task, use `manage_task` `action=recheck`
+(`taskId=content:<id>`; preview, then `confirm:true` + idempotency key) instead of
+re-proposing the same slug or reopening: it returns to draft in the same cycle and rechecks
+the latest draft while the original `publishedAt`, index watch and outcome windows stay
+unchanged; then approve → mark_published → verify the same task.
 
 ## References
 

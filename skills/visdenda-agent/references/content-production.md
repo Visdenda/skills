@@ -112,7 +112,8 @@ approve/reject/mark_published/verify/reopen run through `manage_task`
 approval authorizes publication, not a traffic outcome. mark_published rejects a stale
 approval with 409; re-approve the current brief/draft first. Default content `verify` title
 expectations tolerate a site-template brand suffix (for example ` · Visdenda`); explicit
-`checks` stay exact.
+`checks` stay exact. On a site without an active CMS connection, approval also arms the live
+probe described under Content lifecycle.
 
 ## Content lifecycle
 
@@ -131,6 +132,28 @@ mark_published/verify/reopen) runs through `manage_task`. Publish is not verifie
 `implementation` is a live recheck, and the T+28/T+56
 `outcome` is a machine fact. Report the stage, `dueAt` and `dataThrough` the server returns;
 never assert that a change succeeded, and never recompute a window yourself.
+
+For a site without an active CMS connection (self-built or other non-CMS), approving a
+proposal after its latest draft passes the checks arms one server-side live probe; a manual
+mark_published arms the same probe row for re-verification. Once the deployed page matches
+the approved draft — title (brand suffix tolerated), canonical and, for a refresh, the draft
+content marker — the server records `published` and then `verified` automatically, starts
+the T+1/7/14 index watch and runs the independent verify. Do not ask the human to confirm
+deployment or HTML, and do not call mark_published or `verify` proactively. The task
+detail carries `liveProbe`; if it reports attention or stops expired, act: stale approval →
+re-approve; mismatch → check the deployment/content and verify manually; expired → inspect
+the live URL before deciding. Manual mark_published or `verify` remain the fallback.
+
+## Recheck a verified content task
+
+To rework a verified content task, use `manage_task` `action=recheck`
+`taskId=content:<id>` instead of re-proposing the same slug or reopening a closed proposal
+(`reopen` is only for closed proposals and starts a new cycle). It previews first; repeat
+with `confirm:true` and a unique idempotency key. The task returns to draft in the same
+cycle while the original `publishedAt`, index watch and outcome windows stay unchanged,
+and the latest draft body is rechecked under the current deterministic gates (no
+`meta_length` when no meta description is supplied). Then continue the lifecycle with the
+same task: `manage_task` `action=approve` → `action=mark_published` → `action=verify`.
 
 ## Monthly plan
 
