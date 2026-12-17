@@ -4,13 +4,16 @@ description: "Verify that AI crawlers and assistants can actually reach and read
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP; no credentials.
 metadata:
-  version: "2026-12-10.1"
+  version: "2026-12-16.1"
 ---
 
 # ai-crawler-readiness
 
 > Anonymous checks for the AI-facing surface of a site. Endpoint: https://visdenda.com/v1/mcp/free
-> (Streamable HTTP, no Authorization header). Tool names are prefixed `visdenda_`.
+> (Streamable HTTP, no Authorization header). Tool names are prefixed `visdenda_` and
+> belong to the Visdenda Free MCP server; if your client namespaces MCP tools by server,
+> call them with that server's exact prefix (for example `<server>:visdenda_check_page`,
+> whatever `<server>:<tool>` name the client exposes) rather than guessing.
 > Nothing here reads Search Console or account history; that needs a key — see
 > https://visdenda.com/mcp.
 

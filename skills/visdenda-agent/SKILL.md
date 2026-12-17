@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-16.1"
+  version: "2026-12-16.2"
 ---
 
 # visdenda-agent
@@ -44,6 +44,10 @@ to evidence, not a checklist.
 - The free face (`ai-crawler-readiness`) needs no key.
 - Missing key and insufficient scope both answer 401 (protocol `-32002`); add the missing
   scope to the key (or issue a new key) before retrying.
+- Tool names in this skill are the published Visdenda MCP tool names. If your client
+  namespaces MCP tools by server, call them with that server's exact prefix (for example
+  `visdenda:get_workspace` — whatever `<server>:<tool>` name the client exposes) rather
+  than guessing.
 
 ## Start here
 
