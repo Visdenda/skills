@@ -58,7 +58,9 @@ target, say so; never substitute a different domain.
    cached results. Then read `get_competitor` `view=rank` and `view=discovery`; discovery
    also reads stored research SERP snapshots, so a new site can find candidates before it has
    tracked keywords. Promote a candidate with `manage_competitor` `action=add_target`
-   (`siteId` + bare `domain`; preview, then confirm:true + idempotencyKey).
+   (`siteId` + bare `domain`; preview, then confirm:true + idempotencyKey), or add several
+   discovered candidates at once with `action=discover_add` (same preview/confirm contract;
+   `siteId` can be the site id, bare domain or site name; capped by the per-site limit).
 3. **Attribute gaps**: read `get_competitor` `view=opportunities` (cluster score, coverage,
    demand, fit and why) and the rank rows' SERP evidence. A new competitor page is an
    observation, not an inference; map it to a query, intent and funnel stage you already serve
@@ -68,7 +70,10 @@ target, say so; never substitute a different domain.
    affected own page, and `get_competitor` `view=article` for a cached analysis or
    `view=articles` to list analyzed competitor pages (core keyword, angle, word count). For a
    page that matters, `manage_competitor` `action=analyze_article` fetches and indexes it;
-   `action=analyze_gaps` batch-analyzes up to 5 uncovered pages. `action=consensus` and
+   `action=analyze_gaps` batch-analyzes up to 5 uncovered pages. When you already hold a
+   competitor article's markdown (or a URL outside the sitemap), `action=add_article` writes
+   the ledger row + content artifact and queues the same analysis job without fetching;
+   poll it with `get_competitor` `view=job`. `action=consensus` and
    `action=score_draft` work from that cached evidence and never buy SERP data. If the
    competitor page is thin or off-strategy, say so instead of manufacturing a task.
 4. **Create work**: `manage_competitor` `action=create_action` with explicit

@@ -29,7 +29,7 @@ read-back receipts.
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-12-17.4 | 11 | CC-BY-4.0 | `sha256:df1805491e6857955be62ae97787f467a16aa2807f51615709c39e1d5f8ddd23` |
+| `visdenda-agent` | 2026-12-17.5 | 11 | CC-BY-4.0 | `sha256:005eb8cdf9a7cbdfa88256e1ec26c492102d05ec4f9a490f66ac755699aa9231` |
 | `ai-crawler-readiness` | 2026-12-16.1 | 4 | CC-BY-4.0 | `sha256:ecb14820b6c566e4a93de2d23e158ba16cb3d7d7a05f917fd02a69094478854f` |
 
 ### `visdenda-agent`

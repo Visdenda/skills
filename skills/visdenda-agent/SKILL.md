@@ -4,7 +4,7 @@ description: "Analyze a site's SEO with Search Console, crawl evidence and a GEO
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-17.4"
+  version: "2026-12-17.5"
 ---
 
 # visdenda-agent
@@ -66,11 +66,11 @@ to evidence, not a checklist.
 | Where a finished research run is stored | `get_research` with `view=reports` — paid SERP/keyword runs land in the console's Demand → Research (also reachable from the Keywords Tools menu) for that `siteId`, scoped to the account and pageable; read the same stored SERP rows per query with `view=serp` before paying for a refresh; paid `tool=metrics` runs of any size now land there as a Keyword metrics report (10+ terms is a batch, smaller paid lookups are lookup reports); cache-hit-only runs do not create a duplicate report, and a lookup never adds candidates to the keyword set. Read rows with `view=report` (filters: minVolume/maxKd/intent/include/exclude/seed; `format=csv` for the full filtered document). |
 | Which page should I write or fix next? | `get_research` with `view=workbench` (`siteId`, optional `reportId`, `window=28|90`) — joins the latest keyword report with GSC query×page rows and returns one row per keyword: current page, position, impressions, action (improve existing / create page / monitor / consolidate), deterministic score and reason. Without GSC it returns `coldStart: true` rows ranked by volume × KD × intent. Needs both `research:read` and `audit:read`; zero vendor cost. |
 | What changed since the last research run? | `get_research` with `view=compare` (`reportId` + `baselineReportId`) — added/removed/changed keyword or SERP rows. |
-| Who is competing on these queries, and can I add them? | `get_competitor` with `view=discovery` — candidates from the latest keyword compare plus the site's stored research SERP snapshots (`sources`/`sampleUrls` say which evidence); promote one with `manage_competitor` `action=add_target` (`siteId` + bare `domain`, preview then `confirm:true` + idempotency key). |
+| Who is competing on these queries, and can I add them? | `get_competitor` with `view=discovery` — candidates from the latest keyword compare plus the site's stored research SERP snapshots (`sources`/`sampleUrls` say which evidence); promote one with `manage_competitor` `action=add_target` (`siteId` + bare `domain`, preview then `confirm:true` + idempotency key), or add several at once with `action=discover_add` (`siteId` accepts a site id, bare domain or site name; same preview/confirm contract, capped by the per-site competitor limit). |
 | Which competitor topic should we write next? | `get_competitor` with `view=opportunities` — topic clusters ranked by a 0–100 priority from coverage, demand evidence, business fit, differentiation and effort, each with `nextAction` (create_brief / refresh / consolidate / watch). Read `readiness.blockers` first; if the site profile is missing, read `get_site` `view=profile` and propose it with `manage_site` `action=profile` before treating fit as a ranking input. Items with neither coverage nor demand are `scored=false` and must not be shown as zero-priority. Unverified demand keeps a low baseline, not zero demand. `view=gaps` is only the page-level near-duplicate check. |
 | Which competitor articles should I learn from? | `get_competitor` with `view=articles` (analyzed pages with core keyword/angle/word count) or `view=topics`; batch-analyze up to 5 uncovered pages with `manage_competitor` `action=analyze_gaps`, then `action=consensus`/`action=score_draft` for coverage evidence. |
 | Drafting, refreshing or rewriting an article | `get_site` with `view=profile` for business context (offers, audiences, pillars, key pages; missing profile keeps brief confidence below high — propose with `manage_site` `action=profile`), then `get_site` with `view=content_profile` for tone, structure, audience, do/don't and citation policy; `state=missing` never blocks reads. `view=content_profile_suggest` returns deterministic style metrics from up to 4 own-site pages. Then read the proposal, latest brief and draft with `get_page` `view=content`; its text shows outline, queries, brief risks/acceptance and approval staleness; pass `includeDraftBody:true` to embed the draft markdown in text (and structured). Load the `content-production` reference before writing. |
-| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief; preview via `run_research` is the cost estimate) → `action=draft`; drive its lifecycle with `manage_task` (`taskId=content:<id>`: approve/reject/mark_published/verify/recheck/reopen). `recheck` returns a verified task to draft in the same cycle while the original publish date, index watch and outcome windows stay unchanged. After changing a brief or draft on an approved proposal, re-approve before mark_published — stale approval returns 409. On a self-built / no-CMS site, approval arms the server-side live probe: once the deployed page matches, the server records `published` + `verified` automatically — do not ask the human to confirm deployment/HTML or call mark_published or `verify` proactively; read `liveProbe` in the task detail and act only on attention/expiry (stale approval → re-approve; mismatch → check deploy/content and verify manually; expired). Manual mark_published or `verify` remain fallback. |
+| Where do I turn a keyword decision into a proposal? | `manage_content` `action=propose` (new_page/refresh; targetSlug/title/outline/targetQueries, optional sourceRef; a competitor page uses `{kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`) → `action=brief` with `confirm:true` to generate (without confirm it reads the latest brief; preview via `run_research` is the cost estimate) → `action=draft`; drive its lifecycle with `manage_task` (`taskId=content:<id>`: approve/reject/apply/mark_published/verify/recheck/reopen/measure). `recheck` returns a verified task to draft in the same cycle while the original publish date, index watch and outcome windows stay unchanged. `apply` previews/publishes to the site's CMS connection (mode draft or live, agent-apply switch required); `measure` settles the T+28/T+56 outcome windows; `reopen` opens the next cycle (including a supplementary cycle from verified). A Now attention item can be started as a task with `manage_task` `action=start` (pass siteId + the inbox item id). After changing a brief or draft on an approved proposal, re-approve before mark_published — stale approval returns 409. On a self-built / no-CMS site, approval arms the server-side live probe: once the deployed page matches, the server records `published` + `verified` automatically — do not ask the human to confirm deployment/HTML or call mark_published or `verify` proactively; read `liveProbe` in the task detail and act only on attention/expiry (stale approval → re-approve; mismatch → check deploy/content and verify manually; expired). Manual mark_published or `verify` remain fallback. |
 | Check a draft before human review | `get_page` with `view=content_check` — deterministic duplicate, cannibalism, outline and question checks on the latest draft or a supplied body; no write. Text gives pass count plus non-pass kind/detail/evidence; `meta_length` is only evaluated when a meta description is supplied (CMS publish path). |
 | What is planned for this month? | `get_site` with `view=content_plan` (optional `month=YYYY-MM`) — clusters, orders, proposals and existing/new page counts in bounded text rows and structured plan; a projection, not an approval. |
 | Did a published article move the needle? | `get_page` with `view=content_outcome` (`proposalId`) — T+28/56 machine windows and control pages when available; read-only. `measure=page_demand` reads page impressions; `measure=query_landing` reads query landing-page competition (leader/non-leader share) with the `cannibalization` block (query, baseline, both windows, reduction, reason) — report that evidence, never recompute from page impressions. `observing`/missing/`insufficient` (no data or unpaid) is not failure. |
@@ -157,11 +157,13 @@ Choose the smallest surface that answers the question; do not walk the whole too
   `manage_content` `action=propose` (pass the competitor `sourceRef`), `action=brief` and
   `action=draft`; check the draft with `get_page` `view=content_check`. The lifecycle then
   runs through `manage_task` (`taskId=proposal:<id>` or `content:<id>`).
-- **Task lifecycle** → one write entry: `manage_task` with `taskId` in
-  `<source>:<id>` form. Creation stays on the domain tools (`manage_audit`
-  `action=propose`, `manage_content` `action=queue_tasks`/`action=queue_link_tasks`,
-  `manage_competitor` `action=create_action`); do not look for a separate approve,
-  apply, run or verify tool.
+- **Task and Now lifecycle** → one write entry: `manage_task` with a `taskId` in
+  `<source>:<id>` form or a Now attention item id (`insight:*`, `opportunity:*`,
+  `audit:<ruleId>:<pageUrl>`, with siteId). `start` converts a Now item into its task;
+  `done/snooze/dismiss/reopen/verify` triage attention items directly. Creation stays on
+  the domain tools where useful (`manage_audit` `action=propose`, `manage_content`
+  `action=propose`/`action=queue_tasks`/`action=queue_link_tasks`, `manage_competitor`
+  `action=create_action`); do not look for a separate approve, apply, run or verify tool.
 - **Several sites** → `get_workspace` with `view=opportunities` and 1-10 `siteIds`; do not loop
   `get_workspace` `view=insights` once per site.
 - **Beyond the tools** (hundreds of URLs, scheduled work) → use the REST API described by
@@ -312,8 +314,11 @@ Content lifecycle: creating a proposal claims its source, so read `get_workspace
 before proposing and never re-propose a claimed or closed intent —
 for a cannibalization query that means no new work item while its proposal is
 `observing` or `closed`. The agent proposes and drafts with `manage_content`; the lifecycle
-(approve, reject, mark_published, verify, recheck, reopen) runs through `manage_task`
-(`taskId=proposal:<id>` or `content:<id>`), and a human can still act in the console.
+(approve, reject, apply, mark_published, verify, recheck, reopen, measure) runs through
+`manage_task` (`taskId=proposal:<id>` or `content:<id>`), and a human can still act in the
+console. `apply` publishes an approved content task to the CMS connection (mode draft|live;
+connection agent-apply switch required); `measure` settles the T+28/T+56 outcome windows;
+`reopen` opens the next cycle from closed or verified.
 Publish is not verified: `implementation` comes from a
 machine recheck, and the T+28/T+56 `outcome` is a machine fact — report its stage, dueAt and
 dataThrough, never claim success. When `measure=query_landing`, report the query,
@@ -330,11 +335,13 @@ mark_published or `verify` proactively; read `liveProbe` in the task detail and 
 it reports attention (stale approval → re-approve; mismatch → check deploy/content and verify
 manually; expired). Manual mark_published or `verify` remain fallback.
 
-To rework a verified content task, use `manage_task` `action=recheck`
-(`taskId=content:<id>`; preview, then `confirm:true` + idempotency key) instead of
-re-proposing the same slug or reopening: it returns to draft in the same cycle and rechecks
-the latest draft while the original `publishedAt`, index watch and outcome windows stay
-unchanged; then approve → mark_published → verify the same task.
+To rework a verified content task within the same cycle, use `manage_task`
+`action=recheck` (`taskId=content:<id>`; preview, then `confirm:true` + idempotency key)
+instead of re-proposing the same slug or reopening: it returns to draft in the same cycle and
+rechecks the latest draft while the original `publishedAt`, index watch and outcome windows
+stay unchanged; then approve → apply/mark_published → verify the same task. To settle the
+outcome windows use `manage_task` `action=measure`; to start a supplementary next cycle
+from verified or closed use `manage_task` `action=reopen` (cycle+1 on the same proposal).
 
 ## References
 

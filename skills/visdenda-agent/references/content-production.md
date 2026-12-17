@@ -107,10 +107,12 @@ drafting blind.
    target instead of overriding the check. `meta_length` is only evaluated when a meta
    description is supplied (CMS publish path), so MCP drafts do not emit that check.
 
-approve/reject/mark_published/verify/reopen run through `manage_task`
-(`taskId=proposal:<id>` or `content:<id>`); a human can still act in the console. A human
-approval authorizes publication, not a traffic outcome. mark_published rejects a stale
-approval with 409; re-approve the current brief/draft first. Default content `verify` title
+approve/reject/apply/mark_published/verify/recheck/reopen/measure run through `manage_task`
+(`taskId=proposal:<id>` or `content:<id>`); a human can still act in the console. Use
+`manage_task` `action=apply` on an approved content task to preview and publish it to the
+site's CMS connection (mode draft|live; requires the connection's agent-apply switch), then
+`action=verify`. A human approval authorizes publication, not a traffic outcome.
+mark_published rejects a stale approval with 409; re-approve the current brief/draft first. Default content `verify` title
 expectations tolerate a site-template brand suffix (for example ` · Visdenda`); explicit
 `checks` stay exact. On a site without an active CMS connection, approval also arms the live
 probe described under Content lifecycle.
@@ -122,7 +124,10 @@ suggestion. Read `get_workspace` `view=content` (or `get_page` `view=content`) b
 proposing: rows carry `cycle`, `claimedAt`, `closedAt`, `closeReason` and a `lifecycle`
 block. If `lifecycle.doNotRepropose` is true, do not propose that source again — including
 closed work items and regressions; reopening is `manage_task` `action=reopen` (or the same
-action in the console) and starts a new cycle on the same proposal. When the human says the fix
+action in the console) and starts a new cycle on the same proposal. From a verified task,
+`reopen` starts a supplementary optimization cycle (cycle+1) while preserving the previous
+cycle's events and outcome snapshots. A Now insight/opportunity item can be converted to a
+content proposal with `manage_task` `action=start` (pass siteId and the item id). When the human says the fix
 already shipped outside a proposal, ask them to
 record it in the console (or dismiss the source); a second proposal would claim a source that
 is already evidenced.
@@ -144,16 +149,22 @@ detail carries `liveProbe`; if it reports attention or stops expired, act: stale
 re-approve; mismatch → check the deployment/content and verify manually; expired → inspect
 the live URL before deciding. Manual mark_published or `verify` remain the fallback.
 
-## Recheck a verified content task
+## Recheck or start the next content cycle
 
-To rework a verified content task, use `manage_task` `action=recheck`
-`taskId=content:<id>` instead of re-proposing the same slug or reopening a closed proposal
-(`reopen` is only for closed proposals and starts a new cycle). It previews first; repeat
-with `confirm:true` and a unique idempotency key. The task returns to draft in the same
-cycle while the original `publishedAt`, index watch and outcome windows stay unchanged,
+To rework a verified content task within the same cycle, use `manage_task` `action=recheck`
+`taskId=content:<id>` instead of re-proposing the same slug or reopening. It previews first;
+repeat with `confirm:true` and a unique idempotency key. The task returns to draft in the
+same cycle while the original `publishedAt`, index watch and outcome windows stay unchanged,
 and the latest draft body is rechecked under the current deterministic gates (no
-`meta_length` when no meta description is supplied). Then continue the lifecycle with the
-same task: `manage_task` `action=approve` → `action=mark_published` → `action=verify`.
+`meta_length` when no meta description is supplied). Continue the same task:
+`manage_task` `action=approve` → `action=apply` (CMS) or `action=mark_published` → `action=verify`.
+
+To settle the T+28/T+56 outcome windows, call `manage_task` `action=measure`
+`taskId=content:<id>` (preview, then confirm + idempotency key). It records ready outcome
+snapshots, closes the cycle on captured/partial/insufficient, or returns the task to draft
+with cycle+1 on failed. To start a supplementary optimization cycle from a verified or closed
+task, call `manage_task` `action=reopen` `taskId=content:<id>`; cycle+1 begins on the
+same proposal and previous cycle history stays readable via `get_page` `view=content_outcome`.
 
 ## Monthly plan
 
