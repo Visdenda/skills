@@ -86,8 +86,10 @@ drafting blind.
    `confirm:true` + idempotency key it generates a new version from local evidence only. Read
    it with `get_page` `view=content`; its text includes `risks` and `acceptance` bounds, and
    its `coverage` questions and information-gain gaps are the writing target. The draft body
-   is omitted from structured content by default; pass `includeDraftBody:true` only when you
-   need to read the full body. A competitor-sourced brief also carries a `competitor` block
+   is omitted by default; pass `includeDraftBody:true` to load the full markdown (in
+   `content[].text` after the `--- draft body (markdown) ---` marker and in
+   `structuredContent.draft.body`; very large bodies may truncate in text only). A
+   competitor-sourced brief also carries a `competitor` block
    (domain, angle, questions, sections to add) and merges those questions into
    `coverage`/outline, so the draft gate checks them. If the proposal has `briefContext`
    (audience/thesis/proofAssets/comparisonCriteria/language), the brief exposes it as
