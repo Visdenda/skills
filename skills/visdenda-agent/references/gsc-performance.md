@@ -156,4 +156,4 @@ permutations.
 
 For title/meta or content changes, the effect window is weeks, not minutes. State the
 expected window (usually 28 days), then re-read the same window. Use `manage_audit` only for
-rule rechecks, not for traffic outcomes. "No conclusion yet" is a valid result.
+rule Re-checks, not for traffic outcomes. "No conclusion yet" is a valid result.

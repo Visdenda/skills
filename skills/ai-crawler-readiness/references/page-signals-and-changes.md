@@ -10,7 +10,7 @@
   no scan quota: use it for repeated checks while fixing something.
 - `visdenda_scan_page` — up to 30 checks in one pass, a grade, every failing/warning finding
   with its fix, and a seven-day report link. It consumes one of the three daily scans, so
-  do not re-scan after a one-line change; re-check the specific signal instead.
+  do not re-scan after a one-line change; Re-check the specific signal instead.
 
 ## Compare, do not remember
 

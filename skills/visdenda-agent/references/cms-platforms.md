@@ -42,11 +42,11 @@ preview confirms meta/canonical/robots before anything is written.
   not a shipped fix. A site-wide publish affects more than one page; confirm the scope.
 - Preview first: it returns the remote current values, the values to write and the unsupported
   items. A stale remote value means preview again; never overwrite a concurrent edit.
-- After a write, read back. `manage_task` `action=verify` rechecks the task's rule and declared
+- After a write, read back. `manage_task` `action=verify` Re-checks the task's rule and declared
   fields; it is not a ranking or traffic result. For the served body text or whitelisted JSON-LD, read the page
   with `inspect_url` `view=body` (`url`, optional `maxChars`/`includeJsonLd`) instead of a
   manual fetch; a truncated body or missing field is a bounded/`na` read, not a confirmed live
-  value. Use the 28-day outcome window for the effect. Cite the receipt as proof:
+  value. Use the 28-day outcome window for the effect. Cite the CMS receipt as proof:
   `get_workspace` with `view=receipts` (`receiptId` for one detail: publication:/verification:/measure:) returns
   applied fields, live state, watch and share status.
 - If `canRollback` is false, do not promise a rollback; keep the before/after values in the

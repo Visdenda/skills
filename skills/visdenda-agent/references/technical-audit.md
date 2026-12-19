@@ -49,7 +49,7 @@ nothing to verify — report it closed instead.
 After the change, run `inspect_url` with `view=findings`, `diff:true`, `url` and `siteId`: it is read-only and diffs
 the applicable rules against the latest completed run (fixed / regressed / still failing).
 Then call `manage_audit` `action=verify` with the site and `findingStateId`, plus an idempotency key: it
-commits the rule recheck. A pass resolves the finding as fix-applied; anything else records
+commits the rule Re-check. A pass resolves the finding as fix-applied; anything else records
 the verdict and leaves it open.
 
 If you changed specific fields, pass `expect` with up to five `{ field, value }` entries
@@ -57,15 +57,15 @@ If you changed specific fields, pass `expect` with up to five `{ field, value }`
 from the same live fetch and returns `fieldChecks` plus `implementationVerified`; a mismatch
 does not keep the finding open, but report it instead of claiming the field is live.
 
-`manage_audit` `action=verify` is a rule recheck. It is not a traffic experiment. For traffic effects, use the
-28-day GSC window and say the result is not yet conclusive. Re-verify an applied proposal
+`manage_audit` `action=verify` is a rule Re-check. It is not a traffic experiment. For traffic effects, use the
+28-day GSC window and say the result is not yet conclusive. Re-check an applied fix Task
 with `manage_task` `action=verify` and `taskId=proposal:<id>`; `manage_audit`
 `action=verify` only takes `findingStateId`.
 
 ## Close the loop
 
 - `get_workspace` with `view=receipts` (`receiptId` for one detail: publication:/verification:/measure:) — when the
-  change went through a CMS, cite the receipt as proof: applied fields, live state, regression
+  change went through a CMS, cite the CMS receipt as proof: applied fields, live state, regression
   watch, share status/expiry.
 - `get_audit` with `view=lifecycle` for backlog age and resolutions.
 - `get_audit` with `view=compare` for what changed across two full runs.

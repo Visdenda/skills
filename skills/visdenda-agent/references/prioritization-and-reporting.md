@@ -51,7 +51,7 @@ Use this order for every recommendation:
 2. **Inference** — what you think it means, and how confident you are.
 3. **Recommendation** — one concrete change, the page/template it touches, and why now.
 4. **Impact** — the impact metric and at-stake amount returned by the tool, or "not estimated".
-5. **Verification** — rule recheck or effect window, and what result would change the conclusion.
+5. **Outcome** — rule Re-check or outcome window, and what result would change the conclusion.
 6. **Not evaluated** — sources/types that could not be checked, with reasons.
 
 Never present an inference as an observation. Never cite a number the tool did not return.
@@ -66,6 +66,6 @@ opportunity rank are evidence; the final call belongs to the user.
 
 - State what you changed and where.
 - Link the finding/evidenceKey or insight id.
-- Say what remains open and what would trigger a re-check.
+- Say what remains open and what would trigger a Re-check.
 - If a write is needed, ask for confirmation; never run a destructive or quota-consuming
   action just because it is the next step in a loop.

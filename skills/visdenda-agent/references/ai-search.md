@@ -19,7 +19,7 @@ paths blocked by robots or 403, and whether robots.txt / llms.txt / sitemap.xml 
 ## Cross-session handoff
 
 A new session should start with `get_site` `view=handoff` (or `get_workspace` `view=handoff` across
-sites): latest worklog note, fix re-checks with their `verifiedAt`/`receiptId`, and the audit and GEO
+sites): latest worklog note, fix Re-checks with their `verifiedAt`/`receiptId`, and the audit and GEO
 runs in the window, each with evidence refs. It is account+site scoped, not key scoped — rotating or
 deleting a key does not erase it; the actor degrades to a short key id. If the read reports artifacts
 without a note, a previous session worked here without handing off: read the evidence before acting.
@@ -94,7 +94,7 @@ tool returned that exact evidence. If the plan does not include live sampling, s
 
 ## Action and verification
 
-- Blocked path → unblock only when the user wants that agent; re-check with `get_site` (`view=crawler_gaps`).
+- Blocked path → unblock only when the user wants that agent; Re-check with `get_site` (`view=crawler_gaps`).
 - Missing path → create/redirect, then verify with a fresh probe read.
 - llms.txt/robots gap → fix the file, then confirm crawler reads.
 - AI Overview measurement is not available; do not promise a citation.

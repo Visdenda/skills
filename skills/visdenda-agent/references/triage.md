@@ -37,7 +37,7 @@ Insights are recomputed on every read; they are not a task board and a code chan
    `action=verify`, a fresh index read, or the same GSC window).
 2. Record `manage_site` `action=worklog` with `outcome: "passed"`, a lifecycle `state`
    (`committed` → `deployed` → `verified`) and `affectedUrls`.
-3. Re-read the insight. Gone means resolved; the worklog entry is the receipt.
+3. Re-read the insight. Gone means resolved; the worklog entry is the evidence record.
 4. Still there after a verified fix → reopen it: confirm the deploy is actually live, that the
    comparison window has moved, and that the evidence changed. A commit hash alone proves
    nothing about production.
@@ -54,8 +54,8 @@ your change cannot verify that change.
 
 Read `get_site` with `view=profile` before ranking "revenue" pages. If the business model,
 offers or key/revenue pages are missing, propose them with `manage_site` `action=profile`
-(`sites:write`, `confirm:true` + idempotency key). It stays a proposal until a human confirms
-it in the console; never treat an agent proposal as live context or as a fact about revenue.
+(`sites:write`, `confirm:true` + idempotency key). It stays a pending Task until a human confirms
+it in the console; never treat an agent Task as live context or as a fact about revenue.
 
 ## Drill only where the insight points
 

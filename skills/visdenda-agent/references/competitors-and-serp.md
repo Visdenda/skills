@@ -1,7 +1,7 @@
 # Competitors and SERP research
 
 > Part of the visdenda-agent skill. Back to https://visdenda.com/skills/visdenda-agent/SKILL.md.
-> Read this when the task matches: Rank competitor topic clusters by demand, coverage and business fit; turn the winners into content proposals, not copycat pages.
+> Read this when the task matches: Rank competitor topic clusters by demand, coverage and business fit; turn the winners into content Tasks, not copycat pages.
 
 ## Start from the parent site, then drill into a competitor
 
@@ -94,7 +94,7 @@ target, say so; never substitute a different domain.
    (`run`/`dismiss`/`verify`); creation stays on `manage_competitor` `action=create_action`;
    the read view does not change state.
 6. **Account for it**: `get_workspace` `view=events` records the loop (what ran, what changed),
-   and `get_workspace` `view=receipts` holds CMS proof when a fix was applied. Report what
+   and `get_workspace` `view=receipts` holds the CMS receipt proof when a fix was applied. Report what
    you observed, the decision and its evidence, and the cost/credits spent. Verification is the
    only proof that a gap closed; a SERP snapshot is a measurement with a date, not a rank tracker.
 
@@ -125,5 +125,5 @@ saving inspiration is not publishing.
 - What changed and when, with the competitor page URL and which own page/query it affects.
 - Whether the owned site has a gap and the smallest page change that closes it.
 - What the compare run and stored SERP evidence showed, with the run date.
-- Verification result and receipt/event, or the explicit next action if none ran.
+- Verification result and receipt/event (CMS receipt, Verification receipt, Outcome), or the explicit next action if none ran.
 - Cost/credits spent, if any.

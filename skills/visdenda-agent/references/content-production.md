@@ -35,7 +35,7 @@ exemplarUrls. Read it before optimizing an existing article or writing a new one
    bounded fields; preview, then `confirm:true` + idempotency key). It is a merge-patch:
    absent fields keep their value, null clears, arrays replace. Plain text only, version +1.
 4. A person can confirm or edit the profile in the console; treat `confidence=auto` as a
-   proposal, not a rule.
+   suggestion, not a rule.
 
 The brief does not embed the style profile. The profile guides the agent writing the body;
 brief acceptance stays deterministic (word range, internal links, required questions,
@@ -54,12 +54,12 @@ page into a new page.
 
 1. `get_research` `view=workbench` — one row per keyword with its current page, position and
    action (`improve_existing` / `create_page` / `monitor` / `consolidate`). Follow that
-   action; never open a new-page proposal when it says improve_existing or consolidate.
+   action; never open a new-page Task when it says improve_existing or consolidate.
 2. `get_gsc` `view=query_coverage` with up to 10 candidate `pages` — which URL Google already
    associates with the intent, its position/impressions, and whether the landing page changed.
-3. `get_page` `view=content` (one proposal by `proposalId` or `slug`) or `get_workspace`
-   `view=content` (every accessible site's proposals, or one site with `siteId`) — existing
-   proposals and drafts; a claimed source (`claimedAt` or `lifecycle.doNotRepropose`) must not
+3. `get_page` `view=content` (one content Task by `proposalId` or `slug`) or `get_workspace`
+   `view=content` (every accessible site's content Tasks, or one site with `siteId`) — existing
+   Tasks and drafts; a claimed source (`claimedAt` or `lifecycle.doNotRepropose`) must not
    be proposed again.
 4. `get_page` `view=links` plus the live page's headings (`inspect_url` `view=facts` or
    `view=body`) — the sections an existing page already covers. A refresh outline is the
@@ -79,8 +79,8 @@ drafting blind.
 
 1. `manage_content` `action=propose` — kind new_page or refresh, with targetSlug, title,
    outline and targetQueries. When a competitor page is the source, pass
-   `sourceRef {kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`; the proposal stays
-   attributable and the brief reads that page's stored facts. It creates the pending proposal;
+   `sourceRef {kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`; the content Task stays
+   attributable and the brief reads that page's stored facts. It creates the pending Task;
    approve it with `manage_task` `action=approve` (or in the console).
 2. `manage_content` `action=brief` — without `confirm` it reads the latest brief; with
    `confirm:true` + idempotency key it generates a new version from local evidence only. Read
@@ -91,14 +91,14 @@ drafting blind.
    `structuredContent.draft.body`; very large bodies may truncate in text only). A
    competitor-sourced brief also carries a `competitor` block
    (domain, angle, questions, sections to add) and merges those questions into
-   `coverage`/outline, so the draft gate checks them. If the proposal has `briefContext`
+   `coverage`/outline, so the draft gate checks them. If the content Task has `briefContext`
    (audience/thesis/proofAssets/comparisonCriteria/language), the brief exposes it as
    `authorContext`; use that proof and those comparison columns instead of inventing product
    claims. Never copy the competitor body; use it only as evidence. Generating a new brief on
-   an approved proposal makes approval stale; the response says so and you must re-approve.
+   an approved Task makes approval stale; the response says so and you must re-approve.
 3. `manage_content` `action=draft` with the body — appends a draft version and returns the
    deterministic checks (pass count plus non-pass detail). Submit a new version instead of
-   editing in place; a new draft on an approved proposal makes approval stale and needs
+   editing in place; a new draft on an approved Task makes approval stale and needs
    re-approval before mark_published.
 4. `get_page` `view=content_check` — re-run the gate on the latest draft (or a supplied
    `body`) without writing. `duplicate` (site MinHash), `cannibalism` (same core keyword),
@@ -119,27 +119,27 @@ probe described under Content lifecycle.
 
 ## Content lifecycle
 
-A source is claimed when a proposal is created; from then on the intent is a work item, not a
+A source is claimed when a content Task is created; from then on the intent is a work item, not a
 suggestion. Read `get_workspace` `view=content` (or `get_page` `view=content`) before
 proposing: rows carry `cycle`, `claimedAt`, `closedAt`, `closeReason` and a `lifecycle`
 block. If `lifecycle.doNotRepropose` is true, do not propose that source again — including
 closed work items and regressions; reopening is `manage_task` `action=reopen` (or the same
-action in the console) and starts a new cycle on the same proposal. From a verified task,
+action in the console) and starts a new cycle on the same Task. From a verified task,
 `reopen` starts a supplementary optimization cycle (cycle+1) while preserving the previous
 cycle's events and outcome snapshots. A Now insight/opportunity item can be converted to a
-content proposal with `manage_task` `action=start` (pass siteId and the item id). When the human says the fix
-already shipped outside a proposal, ask them to
-record it in the console (or dismiss the source); a second proposal would claim a source that
+content Task with `manage_task` `action=start` (pass siteId and the item id). When the human says the fix
+already shipped outside a Task, ask them to
+record it in the console (or dismiss the source); a second Task would claim a source that
 is already evidenced.
 
 The agent proposes and drafts with `manage_content`; the lifecycle (approve/reject/
 mark_published/verify/reopen) runs through `manage_task`. Publish is not verified:
-`implementation` is a live recheck, and the T+28/T+56
+`implementation` is a live Re-check, and the T+28/T+56
 `outcome` is a machine fact. Report the stage, `dueAt` and `dataThrough` the server returns;
 never assert that a change succeeded, and never recompute a window yourself.
 
 For a site without an active CMS connection (self-built or other non-CMS), approving a
-proposal after its latest draft passes the checks arms one server-side live probe; a manual
+content Task after its latest draft passes the checks arms one server-side live probe; a manual
 mark_published arms the same probe row for re-verification. Once the deployed page matches
 the approved draft — title (brand suffix tolerated), canonical and, for a refresh, the draft
 content marker — the server records `published` and then `verified` automatically, starts
@@ -149,14 +149,14 @@ detail carries `liveProbe`; if it reports attention or stops expired, act: stale
 re-approve; mismatch → check the deployment/content and verify manually; expired → inspect
 the live URL before deciding. Manual mark_published or `verify` remain the fallback.
 
-## Recheck or start the next content cycle
+## Re-check the draft or start the next content cycle
 
 To rework a verified content task within the same cycle, use `manage_task` `action=recheck`
 `taskId=content:<id>` instead of re-proposing the same slug or reopening. It previews first;
-repeat with `confirm:true` and a unique idempotency key. The task returns to draft in the
-same cycle while the original `publishedAt`, index watch and outcome windows stay unchanged,
-and the latest draft body is rechecked under the current deterministic gates (no
-`meta_length` when no meta description is supplied). Continue the same task:
+repeat with `confirm:true` and a unique idempotency key. `recheck` returns the Task to draft
+and reruns the draft checks in the same cycle while the original `publishedAt`, index watch
+and outcome windows stay unchanged; the latest draft body is Re-checked under the current
+deterministic gates (no `meta_length` when no meta description is supplied). Continue the same Task:
 `manage_task` `action=approve` → `action=apply` (CMS) or `action=mark_published` → `action=verify`.
 
 To settle the T+28/T+56 outcome windows, call `manage_task` `action=measure`
@@ -164,12 +164,12 @@ To settle the T+28/T+56 outcome windows, call `manage_task` `action=measure`
 snapshots, closes the cycle on captured/partial/insufficient, or returns the task to draft
 with cycle+1 on failed. To start a supplementary optimization cycle from a verified or closed
 task, call `manage_task` `action=reopen` `taskId=content:<id>`; cycle+1 begins on the
-same proposal and previous cycle history stays readable via `get_page` `view=content_outcome`.
+same Task and previous cycle history stays readable via `get_page` `view=content_outcome`.
 
 ## Monthly plan
 
 `get_site` `view=content_plan` (`siteId`, optional `month=YYYY-MM`) projects the month:
-clusters, orders, proposals and existing/new page counts; the text includes bounded cluster
+clusters, orders, content Tasks and existing/new page counts; the text includes bounded cluster
 and order rows while the full plan stays in structured content. It is read-only and needs no
 confirm. Use the workbench rows to decide improve existing vs create page before proposing.
 The plan is a projection, not approval, and an empty plan is not a reason to invent demand.
@@ -202,10 +202,10 @@ with controls when available. `measure` decides how to read the verdict:
 Publication is not a ranking or traffic result: `observing` means the window is still open,
 `insufficient` means no data, no baseline or unpaid access — no data is not failure, and a
 missing window means "no conclusion yet", not zero. Never call partial or captured success
-yourself; the verdict is a machine fact. If the query's proposal is `observing` or `closed`
+yourself; the verdict is a machine fact. If the query's Task is `observing` or `closed`
 (`lifecycle.doNotRepropose`), do not open a new work item for that same query — cannibalization
 included — even when the measured result looks unsuccessful; rework it, or reopen the same
-proposal with `manage_task` `action=reopen`.
+Task with `manage_task` `action=reopen`.
 
 ## Discipline
 
