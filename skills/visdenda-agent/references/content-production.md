@@ -1,45 +1,96 @@
 # Plan, brief, draft and check content
 
 > Part of the visdenda-agent skill. Back to https://visdenda.com/skills/visdenda-agent/SKILL.md.
-> Read this when the task matches: Match the site's business context and style, confirm coverage, then brief → draft → check with deterministic gates.
+> Read this when the task matches: Read Content Health and the unified profile, confirm coverage, then brief → draft/generate → check with deterministic gates and a human approval gate.
 
-## Business context before the style profile
+## Unified Site Profile before drafting
 
-Read `get_site` `view=profile` (`siteId`) or `view=site_context` before ranking a cluster or
-drafting a brief. The site business profile supplies audiences, content pillars, offers,
-competitor domains and key pages. When `profile` is null, `get_competitor`
-`view=opportunities` keeps fit unknown (it reweights the score instead of zeroing it),
-`manage_content` `action=brief` adds a risk, caps confidence below high and falls back to
-`briefContext` or null for audience and angle. Propose the business profile from page and
-search evidence with `manage_site` `action=profile` (preview, then `confirm:true` +
-idempotency key; requires `sites:write`); a human confirms it in the console. If the
-connection lacks `sites:write`, tell the human to reconnect with the Sites Act scope or
-issue a key that has it; do not retry the write or fake the profile. This is separate from
-the content style profile below: the business profile feeds brief inputs and opportunity
-fit; the style profile guides prose.
+Read `get_site` `view=profile` (`siteId`) before ranking a cluster or drafting a brief.
+Unified Site Profile is the only profile path. It returns the business context (audiences,
+content pillars, offers/prices, competitor domains, key pages) plus positioning, writing
+(tone, styleStructure, audience, do/don't lists, citationPolicy, exemplarUrls), visual,
+authors and publishing, together with `state` (missing/suggested/confirmed), `fields`
+(source/locked/skipped), `pendingSuggestion`, `synthesis` (state, lastRunAt, lastError,
+freeFirstSynthesisAvailable, regenerationCredits), setup and siteTypes.
+
+When `profile` is null or the state is not confirmed, the profile is missing evidence, not
+zero business context: `get_competitor` `view=opportunities` keeps fit unknown (it reweights
+the score instead of zeroing it), and `manage_content` `action=brief` adds a risk, caps
+confidence below high and falls back to `briefContext` or null for audience and angle.
+
+Synthesize or complete it (all require `sites:write`):
+
+1. `manage_site` `action=profile_synthesize` — evidence-backed synthesis from the completed
+   audit, GSC and page evidence. The first synthesis after the first completed audit is
+   free; manual regeneration needs `confirm:true` plus the configured credits
+   (`regenerationCredits`, unavailable when not configured). Preview without confirm;
+   confirm with a unique idempotency key. `overwriteConfirmed`/`force` replace confirmed
+   fields only when the user explicitly approves it; otherwise human-locked fields stay
+   locked and are reported as skipped. It returns synthesis state, profile and
+   `pendingSuggestion`.
+2. `manage_site` `action=profile` — merge-patch your judgment from page and search
+   evidence: absent fields keep their value, null clears, arrays replace, version +1; human
+   locked fields are rejected. Writing fields are plain text with bounded lengths.
+3. `manage_site` `action=profile_suggestion` — `suggestionAction=apply|dismiss` the pending
+   suggestion stored by automatic synthesis or market enrichment. Apply merges only
+   unconfirmed paths; locked fields stay untouched.
+4. `manage_site` `action=profile_market_enrichment` — optional DataForSEO market/competitor
+   enrichment: preview without confirm returns estimated credits/vendor cost and byo
+   availability; `confirm:true` + idempotency key runs it (platform credits at vendor cost
+   × 500, or BYO DataForSEO key at 0 credits). It writes an unconfirmed pending suggestion
+   only and is never part of the default free synthesis.
+
+If the connection lacks `sites:write`, tell the human to reconnect with the Sites Act scope
+or issue a key that has it; do not retry the write or fake the profile. The business fields
+feed brief inputs and opportunity fit; the `writing` section guides prose.
 
 ## Match the site's writing before drafting
 
-One style profile per site: tone, styleStructure, audience, do/don't lists, citationPolicy and
-exemplarUrls. Read it before optimizing an existing article or writing a new one.
+The unified profile's `writing` section holds the site's style: tone, styleStructure,
+audience, do/don't lists, citationPolicy and exemplarUrls. Read it before optimizing an
+existing article or writing a new one.
 
-1. `get_site` with `view=content_profile` (`siteId`) — read `{ state, version, confidence }`
-   plus the stored profile. `state=missing` never blocks reads; continue without inventing
-   preferences.
-2. If the state is not `confirmed`, `get_site` with `view=content_profile_suggest`
-   (`siteId`, optional `urls`). It samples up to 4 own-site pages through the owned scraper and
-   returns deterministic metrics (sentence/paragraph length, list ratio, question-heading ratio,
-   H2/H3 density, first/second person usage) with suggested tone/style. `state=insufficient`
-   means fewer than 2 usable pages: report the reason, do not invent a profile.
-3. Persist your judgment with `manage_content` `action=profile_write` (`siteId` + any of the
-   bounded fields; preview, then `confirm:true` + idempotency key). It is a merge-patch:
-   absent fields keep their value, null clears, arrays replace. Plain text only, version +1.
-4. A person can confirm or edit the profile in the console; treat `confidence=auto` as a
-   suggestion, not a rule.
+1. `get_site` with `view=profile` (`siteId`) — read `{ state, profile.writing, fields,
+   pendingSuggestion, synthesis, version, confidence }`. `state=missing` never blocks reads;
+   continue without inventing preferences.
+2. If the state is not `confirmed`, `get_site` with `view=profile_suggest`
+   (`siteId`, optional `urls`). It samples up to 4 own-site pages through the owned scraper
+   and returns deterministic metrics (sentence/paragraph length, list ratio, question-heading
+   ratio, H2/H3 density, first/second person usage) with suggested `writing.tone` and
+   `writing.styleStructure`. No LLM is used. `state=insufficient` means fewer than 2 usable
+   pages: report the reason, do not invent a style.
+3. Persist your judgment with `manage_site` `action=profile` (`siteId` + `profile: { writing:
+   { ... } }`; preview, then `confirm:true` + idempotency key).
+4. A person can confirm, lock or edit fields in the console; treat unconfirmed fields as
+   suggestions, not rules. Never write a locked field or apply a pending suggestion that
+   overwrites a locked field.
 
 The brief does not embed the style profile. The profile guides the agent writing the body;
 brief acceptance stays deterministic (word range, internal links, required questions,
 information gain, duplicate threshold).
+
+## Content Health before choosing work
+
+Content Health is the vetted starting point for refresh and expansion decisions. Read it
+before picking a page from a keyword report alone:
+
+- `get_site` `view=content_health` — latest snapshot overview, top priority queue, data
+  availability (`na` with reasons), `geoSummary`, auto budget/cadence/last run. `na` means
+  no snapshot yet, not a clean site.
+- `get_site` `view=content_gap` (optional `limit` 1-50) — content-gap pages with evidence
+  references.
+- `get_page` `view=content_health` (`url`) — issues, evidence, `geoDiagnostics`,
+  `recommendation` (action, rationale, refreshPossible, blockedReason) and optimization or
+  outcome history.
+
+Every issue carries `evidenceRef`, what, why and `suggestedAction`; report those, and never
+turn missing data into zero, a fabricated keyword volume, ranking or visibility score.
+There is no MCP write/run action for Content Health: snapshot runs, refresh confirmation and
+GEO plans live on the console/HTTP under `/v1/seo/me/sites/:id/content-health`. A refresh
+started there creates a pending content proposal, not a publication. Free sites get
+baseline/manual refresh only; paid sites run daily inside a per-site auto budget of 60% of
+monthly credits divided by active sites; low-confidence findings never auto-task; each page
+has a 30-day cooldown. Read the `content-health` playbook for the full refresh loop.
 
 ## Coverage before writing
 
@@ -54,34 +105,38 @@ page into a new page.
 
 1. `get_research` `view=workbench` — one row per keyword with its current page, position and
    action (`improve_existing` / `create_page` / `monitor` / `consolidate`). Follow that
-   action; never open a new-page Task when it says improve_existing or consolidate.
+   action; never open a new-page proposal when it says improve_existing or consolidate.
 2. `get_gsc` `view=query_coverage` with up to 10 candidate `pages` — which URL Google already
    associates with the intent, its position/impressions, and whether the landing page changed.
-3. `get_page` `view=content` (one content Task by `proposalId` or `slug`) or `get_workspace`
-   `view=content` (every accessible site's content Tasks, or one site with `siteId`) — existing
-   Tasks and drafts; a claimed source (`claimedAt` or `lifecycle.doNotRepropose`) must not
-   be proposed again.
+3. `get_page` `view=content` (one content proposal by `proposalId` or `slug`) or
+   `get_workspace` `view=content` (every accessible site's content proposals, or one site
+   with `siteId`) — existing proposals/tasks and drafts; a claimed source (`claimedAt` or
+   `lifecycle.doNotRepropose`) must not be proposed again.
 4. `get_page` `view=links` plus the live page's headings (`inspect_url` `view=facts` or
    `view=body`) — the sections an existing page already covers. A refresh outline is the
-   difference, not a rewrite.
+   difference, not a rewrite. Keep protected fields and sections untouched.
 
 A new page is justified only when no existing page owns the intent, no keyword row maps to
 improve_existing/consolidate, and the outline does not repeat an existing page's sections.
 
-## Brief, draft, check
+## Brief, draft, generate, check
 
 Before generating a brief, check whether demand and SERP evidence are cached. When they are
 missing, run `run_research` `tool=metrics` / `tool=serp` first — its preview already returns
-the cost estimate, so a separate `get_research` `view=estimate` call is optional. A brief
-generated without SERP/demand evidence still returns `risks` and stays low confidence; that
-is missing evidence, not a missing site profile. Regenerate after research rather than
-drafting blind.
+the cost estimate, so a separate `get_research` `view=estimate` call is optional. Paid
+research uses a BYO DataForSEO key (0 credits) or platform credits (vendor cost × 500); the
+preview reports the funding mode. A brief generated without SERP/demand evidence still
+returns `risks` and stays low confidence; that is missing evidence, not a missing site
+profile. Regenerate after research rather than drafting blind.
 
-1. `manage_content` `action=propose` — kind new_page or refresh, with targetSlug, title,
-   outline and targetQueries. When a competitor page is the source, pass
-   `sourceRef {kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`; the content Task stays
-   attributable and the brief reads that page's stored facts. It creates the pending Task;
-   approve it with `manage_task` `action=approve` (or in the console).
+1. `manage_content` `action=propose` — `kind=fix|new_page|refresh`, with targetSlug, title,
+   outline and targetQueries. `fix` covers a correction to an existing page, `refresh` an
+   optimization, new page only when coverage justifies it. When a competitor page is the
+   source, pass `sourceRef {kind:"competitor", ref:"<competitorSiteId>:<urlKey>"}`; the
+   content proposal stays attributable and the brief reads that page's stored facts. It
+   creates the pending Task; a human approves it with `manage_task` `action=approve` (or in
+   the console). Do not approve it yourself unless the human explicitly asks you to carry out
+   that decision.
 2. `manage_content` `action=brief` — without `confirm` it reads the latest brief; with
    `confirm:true` + idempotency key it generates a new version from local evidence only. Read
    it with `get_page` `view=content`; its text includes `risks` and `acceptance` bounds, and
@@ -91,73 +146,90 @@ drafting blind.
    `structuredContent.draft.body`; very large bodies may truncate in text only). A
    competitor-sourced brief also carries a `competitor` block
    (domain, angle, questions, sections to add) and merges those questions into
-   `coverage`/outline, so the draft gate checks them. If the content Task has `briefContext`
-   (audience/thesis/proofAssets/comparisonCriteria/language), the brief exposes it as
-   `authorContext`; use that proof and those comparison columns instead of inventing product
-   claims. Never copy the competitor body; use it only as evidence. Generating a new brief on
-   an approved Task makes approval stale; the response says so and you must re-approve.
+   `coverage`/outline, so the draft gate checks them. If the content proposal has
+   `briefContext` (audience/thesis/proofAssets/comparisonCriteria/language), the brief exposes
+   it as `authorContext`; use that proof and those comparison columns instead of inventing
+   product claims. Never copy the competitor body; use it only as evidence. Generating a new
+   brief on an approved Task makes approval stale; the response says so and a human must
+   re-approve.
 3. `manage_content` `action=draft` with the body — appends a draft version and returns the
-   deterministic checks (pass count plus non-pass detail). Submit a new version instead of
-   editing in place; a new draft on an approved Task makes approval stale and needs
-   re-approval before mark_published.
-4. `get_page` `view=content_check` — re-run the gate on the latest draft (or a supplied
-   `body`) without writing. `duplicate` (site MinHash), `cannibalism` (same core keyword),
-   `outline_coverage`, `question_coverage` and `citation_coverage` are stop signals. Text
-   expands warn/fail kind, detail and missing information-gain items; fix the draft or the
-   target instead of overriding the check. `meta_length` is only evaluated when a meta
-   description is supplied (CMS publish path), so MCP drafts do not emit that check.
+   deterministic checks (claim/fact/originality gates plus the 14 draft checks; pass count
+   plus non-pass detail). Drafting may charge the configured fixed processing credits
+   (configured server-side; preview without confirm). Submit a new version instead of editing
+   in place; a new draft on an approved Task makes approval stale and needs re-approval before
+   publication.
+4. `manage_content` `action=generate` — platform Workers AI generation. It reserves credits,
+   settles on actual usage (fixed processing + token cost × 500) and refunds on failure; it
+   runs the same claim/fact/originality and draft gates. Preview or read the response for
+   reserved/settled/refunded amounts; do not promise a credit amount the response did not
+   return. `action=batch_approve` validates and approves up to 50 proposals item by item
+   (latest brief, draft, checks and claim gate); it is a human decision — use it only when
+   the human explicitly instructs you to carry out that approval.
+5. `get_page` `view=content_check` — re-run the gate on the latest draft (or a supplied
+   `body`) without writing; `draftMissing=true` means there is no draft yet. `duplicate`
+   (site MinHash), `cannibalism` (same core keyword), `outline_coverage`,
+   `question_coverage` and `citation_coverage` are stop signals. Text expands warn/fail
+   kind, detail and missing information-gain items; fix the draft or the target instead of
+   overriding the check. `meta_length` is only evaluated when a meta description is supplied
+   (CMS publish path), so MCP drafts do not emit that check.
 
-approve/reject/apply/mark_published/verify/recheck/reopen/measure run through `manage_task`
-(`taskId=proposal:<id>` or `content:<id>`); a human can still act in the console. Use
-`manage_task` `action=apply` on an approved content task to preview and publish it to the
-site's CMS connection (mode draft|live; requires the connection's agent-apply switch), then
-`action=verify`. A human approval authorizes publication, not a traffic outcome.
-mark_published rejects a stale approval with 409; re-approve the current brief/draft first. Default content `verify` title
-expectations tolerate a site-template brand suffix (for example ` · Visdenda`); explicit
-`checks` stay exact. On a site without an active CMS connection, approval also arms the live
-probe described under Content lifecycle.
+Approval and publication are human decisions. The agent proposes, briefs, drafts, generates
+and prepares; approve/reject/apply/mark_published/verify/recheck/reopen/measure run through
+`manage_task` (`taskId=proposal:<id>` or `content:<id>`) only when the human has decided. A
+human can still act in the console. Use `manage_task` `action=apply` on an approved content
+Task to preview and publish it to the site's CMS connection (mode draft|live; requires the
+connection's agent-apply switch), then `action=verify`. A human approval authorizes
+publication, not a traffic outcome. mark_published rejects a stale approval with 409;
+re-approve the current brief/draft first. Default content `verify` title expectations
+tolerate a site-template brand suffix (for example ` · Visdenda`); explicit `checks` stay
+exact. On a site without an active CMS connection, approval also arms the live probe
+described under Content lifecycle.
 
 ## Content lifecycle
 
-A source is claimed when a content Task is created; from then on the intent is a work item, not a
-suggestion. Read `get_workspace` `view=content` (or `get_page` `view=content`) before
-proposing: rows carry `cycle`, `claimedAt`, `closedAt`, `closeReason` and a `lifecycle`
-block. If `lifecycle.doNotRepropose` is true, do not propose that source again — including
-closed work items and regressions; reopening is `manage_task` `action=reopen` (or the same
-action in the console) and starts a new cycle on the same Task. From a verified task,
-`reopen` starts a supplementary optimization cycle (cycle+1) while preserving the previous
-cycle's events and outcome snapshots. A Now insight/opportunity item can be converted to a
-content Task with `manage_task` `action=start` (pass siteId and the item id). When the human says the fix
-already shipped outside a Task, ask them to
-record it in the console (or dismiss the source); a second Task would claim a source that
-is already evidenced.
+A source is claimed when a content proposal is created; from then on the intent is a work
+item, not a suggestion. Read `get_workspace` `view=content` (or `get_page` `view=content`)
+before proposing: rows carry `cycle`, `claimedAt`, `closedAt`, `closeReason` and a
+`lifecycle` block. If `lifecycle.doNotRepropose` is true, do not propose that source again
+— including closed work items and regressions; reopening is `manage_task` `action=reopen`
+(or the same action in the console) and starts a new cycle on the same Task. From a verified
+task, `reopen` starts a supplementary optimization cycle (cycle+1) while preserving the
+previous cycle's events and outcome snapshots. A Now insight/opportunity item can be
+converted to a content proposal with `manage_task` `action=start` (pass siteId and the item
+id). When the human says the fix already shipped outside a Task, ask them to record it in
+the console (or dismiss the source); a second proposal would claim a source that is already
+evidenced.
 
-The agent proposes and drafts with `manage_content`; the lifecycle (approve/reject/
-mark_published/verify/reopen) runs through `manage_task`. Publish is not verified:
-`implementation` is a live Re-check, and the T+28/T+56
-`outcome` is a machine fact. Report the stage, `dueAt` and `dataThrough` the server returns;
-never assert that a change succeeded, and never recompute a window yourself.
+The agent proposes, briefs, drafts and generates with `manage_content`; the lifecycle
+(approve/reject/mark_published/verify/reopen/recheck/apply/measure) runs through
+`manage_task` as a human decision. Publish is not verified: `implementation` is a live
+Re-check, and the T+28/T+56 `outcome` is a machine fact. Report the stage, `dueAt` and
+`dataThrough` the server returns; never assert that a change succeeded, and never recompute a
+window yourself.
 
 For a site without an active CMS connection (self-built or other non-CMS), approving a
-content Task after its latest draft passes the checks arms one server-side live probe; a manual
-mark_published arms the same probe row for re-verification. Once the deployed page matches
-the approved draft — title (brand suffix tolerated), canonical and, for a refresh, the draft
-content marker — the server records `published` and then `verified` automatically, starts
-the T+1/7/14 index watch and runs the independent verify. Do not ask the human to confirm
-deployment or HTML, and do not call mark_published or `verify` proactively. The task
-detail carries `liveProbe`; if it reports attention or stops expired, act: stale approval →
-re-approve; mismatch → check the deployment/content and verify manually; expired → inspect
-the live URL before deciding. Manual mark_published or `verify` remain the fallback.
+content Task after its latest draft passes the checks arms one server-side live probe; a
+manual mark_published arms the same probe row for re-verification. Once the deployed page
+matches the approved draft — title (brand suffix tolerated), canonical and, for a refresh,
+the draft content marker — the server records `published` and then `verified`
+automatically, starts the T+1/7/14 index watch and runs the independent verify. Do not ask
+the human to confirm deployment or HTML, and do not call mark_published or `verify`
+proactively. The task detail carries `liveProbe`; if it reports attention or stops expired,
+act: stale approval → re-approve; mismatch → check the deployment/content and verify
+manually; expired → inspect the live URL before deciding. Manual mark_published or `verify`
+remain the fallback.
 
 ## Re-check the draft or start the next content cycle
 
-To rework a verified content task within the same cycle, use `manage_task` `action=recheck`
+To rework a verified content Task within the same cycle, use `manage_task` `action=recheck`
 `taskId=content:<id>` instead of re-proposing the same slug or reopening. It previews first;
-repeat with `confirm:true` and a unique idempotency key. `recheck` returns the Task to draft
-and reruns the draft checks in the same cycle while the original `publishedAt`, index watch
-and outcome windows stay unchanged; the latest draft body is Re-checked under the current
-deterministic gates (no `meta_length` when no meta description is supplied). Continue the same Task:
-`manage_task` `action=approve` → `action=apply` (CMS) or `action=mark_published` → `action=verify`.
+repeat with `confirm:true` and a unique idempotency key (this is a system/lifecycle action
+when the human asked for the rework). `recheck` returns the Task to draft and reruns the
+draft checks in the same cycle while the original `publishedAt`, T+1/7/14 index watch and
+outcome windows stay unchanged; the latest draft body is Re-checked under the current
+deterministic gates (no `meta_length` when no meta description is supplied). Continue the
+same Task: `manage_task` `action=approve` → `action=apply` (CMS) or `action=mark_published`
+→ `action=verify`.
 
 To settle the T+28/T+56 outcome windows, call `manage_task` `action=measure`
 `taskId=content:<id>` (preview, then confirm + idempotency key). It records ready outcome
@@ -169,21 +241,23 @@ same Task and previous cycle history stays readable via `get_page` `view=content
 ## Monthly plan
 
 `get_site` `view=content_plan` (`siteId`, optional `month=YYYY-MM`) projects the month:
-clusters, orders, content Tasks and existing/new page counts; the text includes bounded cluster
-and order rows while the full plan stays in structured content. It is read-only and needs no
-confirm. Use the workbench rows to decide improve existing vs create page before proposing.
-The plan is a projection, not approval, and an empty plan is not a reason to invent demand.
+clusters, orders, content proposals and existing/new page counts; the text includes bounded
+cluster and order rows while the full plan stays in structured content. It is read-only and
+needs no confirm. Use the workbench rows and Content Health queue to decide improve existing
+vs create page before proposing. The plan is a projection, not approval, and an empty plan is
+not a reason to invent demand.
 
-## Orders
+## Content work orders and link tasks
 
-`get_tasks` (`view=list`, `source=content_order` or `source=link_order`) reads the content
-and internal-link task backlogs, with the actions each row accepts. Queue them with
-`manage_content` `action=queue_tasks` or `action=queue_link_tasks`; both are
-preview-first and idempotent. Run or dismiss a content order with `manage_task`
+`get_tasks` (`view=list` is required; `source=content_order` or `source=link_order`) reads
+the content work order and internal-link task backlogs, with the actions each row accepts.
+Queue them with `manage_content` `action=queue_tasks` or `action=queue_link_tasks`; both
+are preview-first and idempotent. Run or dismiss a content work order with `manage_task`
 `action=run`/`action=dismiss` (`taskId=order:<id>`); content-index tasks are not runnable.
 Apply or revert a link task with `manage_task` `action=apply`/`action=revert`
 (`taskId=link:<id>`). Apply and revert write CMS page bodies, so read `get_site` `view=cms`
-first, preview, then confirm.
+first, preview, then confirm. Run/dismiss/apply/revert carry out a decision; they do not
+approve new content proposals or bypass the human approval gate.
 
 ## Outcome after publish
 
@@ -216,4 +290,7 @@ Task with `manage_task` `action=reopen`.
   `action=worklog` before editing.
 - A CMS write still follows the site's write path: read `get_site` `view=cms` first, and only
   ship `writableFields`.
+- Do not approve, batch-approve, publish or apply content on the agent's own initiative; a
+  human owns approval and publication. Receipts are read via `get_workspace` `view=receipts`
+  (console Receipts page).
 

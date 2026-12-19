@@ -61,8 +61,17 @@ An index gap stays open until a verdict says otherwise; a canonical/noindex fix 
 5. `unknown` (quota, 403, timeout) → the check did not happen. Keep it unknown; never report it
    as missing or fixed.
 
-Indexing is not immediate. A content page that was never indexed gets a T+14 observation
-before anyone treats "requested" as "done"; the content tasks expose that state.
+Indexing is not immediate. A content page that was never indexed gets a T+1/T+7/T+14 index
+observation before anyone treats "requested" as "done"; the content proposal lifecycle
+exposes that state.
+
+## Daily auto-sync
+
+Daily auto-sync is configured in the console only (paid Starter active slot with a bound
+Search Console property; enabling from off runs the first sitemap job, then once per UTC
+day; disabling is idempotent). There is no MCP action for it: use `get_site` `view=index`
+for the job quota and sitemap rows, and `manage_site` `action=index` to run one job. Do not
+tell an agent to toggle a schedule through MCP.
 
 ## Boundaries
 

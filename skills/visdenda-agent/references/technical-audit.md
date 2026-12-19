@@ -66,9 +66,14 @@ with `manage_task` `action=verify` and `taskId=proposal:<id>`; `manage_audit`
 
 - `get_workspace` with `view=receipts` (`receiptId` for one detail: publication:/verification:/measure:) — when the
   change went through a CMS, cite the CMS receipt as proof: applied fields, live state, regression
-  watch, share status/expiry.
+  watch, share status/expiry. The console Receipts page lists the same publish/verify/measure
+  receipts.
 - `get_audit` with `view=lifecycle` for backlog age and resolutions.
 - `get_audit` with `view=compare` for what changed across two full runs.
 - `get_site` with `view=status` for the next action and current run state.
 - A full `manage_audit` `action=run` commits finding state; use it when the change is broad, not
   for every single-page edit.
+
+Approval and publication are human decisions: propose fixes with `manage_audit`
+`action=propose` and let the human approve; do not call `manage_task` `action=approve`,
+`action=apply` or `action=mark_applied` unless the human explicitly instructed that step.

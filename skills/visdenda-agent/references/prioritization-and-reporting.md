@@ -21,6 +21,12 @@ Use the ranking the server already produced:
 If you re-rank, state the formula and the inputs. Do not invent weights or a "SEO score".
 Do not silently drop a high-severity item because it is inconvenient; explain the trade-off.
 
+For content work, `get_site` `view=content_health`/`view=content_gap` and
+`get_page` `view=content_health` provide the evidence-backed refresh queue (issues carry
+`evidenceRef`, what, why and `suggestedAction`); read-only through MCP. Honor its
+priority, low-confidence exclusion and 30-day page cooldown instead of inventing a second
+content score. Human approval remains required before publishing.
+
 ## Choose a batch
 
 - Read wide once, then filter locally: pass `siteIds` / a larger `limit` to `get_workspace`

@@ -1,7 +1,7 @@
 # Competitors and SERP research
 
 > Part of the visdenda-agent skill. Back to https://visdenda.com/skills/visdenda-agent/SKILL.md.
-> Read this when the task matches: Rank competitor topic clusters by demand, coverage and business fit; turn the winners into content Tasks, not copycat pages.
+> Read this when the task matches: Rank competitor topic clusters by demand, coverage and business fit; turn the winners into content proposals or work orders, not copycat pages.
 
 ## Start from the parent site, then drill into a competitor
 
@@ -20,11 +20,15 @@ target, say so; never substitute a different domain.
   coverage and demand are `scored=false` and must not be presented as 0-priority. A missing
   GSC/keyword/SERP row is reported as unverified and keeps a baseline, not zero.
   - If `readiness.blockers` includes the site profile, read `get_site` `view=profile`
-    and propose it with `manage_site` `action=profile` (preview, then `confirm:true` +
-    idempotency key; needs `sites:write`) before treating fit as a ranking input. Fit
-    unknown reweights the priority (demand 45%, gap 35%, differentiation 20%) and is not
-    zero fit. If the connection lacks `sites:write`, tell the human to reconnect with the
-    Sites Act scope or issue a key that has it.
+    (the only profile path: state/fields/pendingSuggestion/synthesis) and synthesize or
+    complete it before treating fit as a ranking input: `manage_site`
+    `action=profile_synthesize` (first synthesis after the first completed audit is free;
+    manual regeneration needs `confirm:true` + configured credits), `action=profile`
+    merge-patch (human-locked fields rejected), or `action=profile_suggestion` to
+    apply/dismiss a pending suggestion; needs `sites:write` and previews until confirm +
+    idempotency key. Fit unknown reweights the priority (demand 45%, gap 35%,
+    differentiation 20%) and is not zero fit. If the connection lacks `sites:write`, tell
+    the human to reconnect with the Sites Act scope or issue a key that has it.
   - Before picking a cluster, cross-check `get_research` `view=workbench` (`siteId`,
     `window=28`) for terms with search volume but no own ranking page: that demand never
     appears here as an opportunity, so a GSC-only cluster is not the whole demand picture.
@@ -53,9 +57,10 @@ target, say so; never substitute a different domain.
 2. **Measure SERP**: run `run_research` `tool=serp` for the queries you care about (paid,
    real destination URLs), or `manage_competitor` `action=run_compare` on the owned site
    (`rankKeywordIds`/`rankCompetitorIds`; paid DataForSEO SERP, `confirm:false` previews,
-   `confirm:true` commits with a unique `idempotencyKey` and `maxCostUsd`). Before any paid
-   call, `get_research` `view=estimate` shows the estimate; wait for confirmation and reuse
-   cached results. Then read `get_competitor` `view=rank` and `view=discovery`; discovery
+   `confirm:true` commits with a unique idempotency key and `maxCostUsd`). Paid calls use a
+   connected BYO DataForSEO key (0 credits) or platform credits at vendor cost × 500; before
+   any paid call, `get_research` `view=estimate` reports the cost range and funding mode,
+   then wait for confirmation and reuse cached results. Then read `get_competitor` `view=rank` and `view=discovery`; discovery
    also reads stored research SERP snapshots, so a new site can find candidates before it has
    tracked keywords. Promote a candidate with `manage_competitor` `action=add_target`
    (`siteId` + bare `domain`; preview, then confirm:true + idempotencyKey), or add several
@@ -75,36 +80,44 @@ target, say so; never substitute a different domain.
    the ledger row + content artifact and queues the same analysis job without fetching;
    poll it with `get_competitor` `view=job`. `action=consensus` and
    `action=score_draft` work from that cached evidence and never buy SERP data. If the
-   competitor page is thin or off-strategy, say so instead of manufacturing a task.
+   competitor page is thin or off-strategy, say so instead of manufacturing a work item.
 4. **Create work**: `manage_competitor` `action=create_action` with explicit
    `siteId` (owned parent), `competitorSiteId`, `competitorUrl`, optional `ownUrl`,
    `actionType` and `keywordIds`. The brief is built deterministically from observed evidence;
    do not pass generated fix prose. For a page you will write, use `manage_content`
-   `action=propose` (new_page|refresh; targetSlug/title/outline/targetQueries; optional
-   sourceRef) then `action=brief` and `action=draft`; check the draft with `get_page`
-   `view=content_check`. The lifecycle runs through `manage_task`. CMS writes for audit
-   findings go through `manage_task` `action=apply` and `action=verify` — they are a different
-   loop.
+   `action=propose` (`kind=fix|new_page|refresh`; targetSlug/title/outline/targetQueries;
+   optional sourceRef), then `action=brief`; draft with `action=draft` or generate with
+   `action=generate`; check the draft with `get_page` `view=content_check`. A refresh
+   candidate may also come from Content Health (`get_site` `view=content_health` or
+   `view=content_gap`; read-only through MCP). The lifecycle runs through `manage_task` as a
+   human decision: approval and publication belong to the human; the agent proposes, briefs,
+   drafts and prepares. CMS writes for audit findings go through `manage_task` `action=apply`
+   and `action=verify` — they are a different loop.
 5. **Verify**: `manage_task` `action=verify` (`taskId=competitor:<id>`, with optional
    `ownUrl`/`executionRef`/`verificationNote`) re-runs the deterministic coverage
    check for a task. It reports covered/partial/gap, and target_missing or fetch_failed as
-   explicit failures — never treat those as success. `get_tasks` `source=competitor_action`
-   lists the queue (with `limit`) and accepts `id` for one detail; use it for status, priority,
+   explicit failures — never treat those as success. `get_tasks` (`view=list`) with
+   `source=competitor_action` lists the queue (with `limit`) and `view=detail` accepts a
+   `taskId` for one detail; use it for status, priority,
    acceptance criteria and verification history. Task lifecycle writes are on `manage_task`
    (`run`/`dismiss`/`verify`); creation stays on `manage_competitor` `action=create_action`;
    the read view does not change state.
 6. **Account for it**: `get_workspace` `view=events` records the loop (what ran, what changed),
-   and `get_workspace` `view=receipts` holds the CMS receipt proof when a fix was applied. Report what
-   you observed, the decision and its evidence, and the cost/credits spent. Verification is the
-   only proof that a gap closed; a SERP snapshot is a measurement with a date, not a rank tracker.
+   and `get_workspace` `view=receipts` (console Receipts page) holds the CMS/verification
+   receipt proof when a fix was applied. Report what you observed, the decision and its
+   evidence, and the cost/credits spent (BYO key or platform credits shown by the tool).
+   Verification is the only proof that a gap closed; a SERP snapshot is a measurement with a
+   date, not a rank tracker.
 
 ## Paid research boundary
 
 `get_research` `view=estimate` first, then `run_research` `tool=keywords`,
-`tool=metrics` or `tool=serp` with the account's own DataForSEO key. Before any paid SERP
-call, read the latest stored snapshot with `get_research` `view=serp` (zero vendor cost);
-buy only when it is missing or too old. The estimate returns a
-cost range (vendor task fee floor, limit ceiling), not a single point. Pass `siteId` for
+`tool=metrics` or `tool=serp`. Paid calls use a connected BYO DataForSEO key (0 credits,
+fair-use limits) or platform credits at vendor cost × 500; the preview reports the funding
+mode and `maxCredits`/`usePlatformCredits` can cap the spend. Before any paid SERP call,
+read the latest stored snapshot with `get_research` `view=serp` (zero vendor cost); buy
+only when it is missing or too old. The estimate returns a cost range (vendor task fee
+floor, limit ceiling), not a single point. Pass `siteId` for
 `keywords`/`serp` when the credential is site-scoped; an account-level key with one verified
 site defaults to it. Every run returns a `reportId` and row-level text; `confirm:true` runs
 without a hand-written idempotencyKey (the preview returns one). Filter report rows with
@@ -125,5 +138,6 @@ saving inspiration is not publishing.
 - What changed and when, with the competitor page URL and which own page/query it affects.
 - Whether the owned site has a gap and the smallest page change that closes it.
 - What the compare run and stored SERP evidence showed, with the run date.
-- Verification result and receipt/event (CMS receipt, Verification receipt, Outcome), or the explicit next action if none ran.
-- Cost/credits spent, if any.
+- Verification result and receipt/event (CMS receipt, Verification receipt, Outcome) read from
+  `get_workspace` `view=receipts` (console Receipts page), or the explicit next action if none ran.
+- Cost/credits spent and whether it was BYO-key or platform credits, if any.

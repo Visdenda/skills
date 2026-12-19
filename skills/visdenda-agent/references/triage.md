@@ -10,7 +10,8 @@ Do not start from a tool. Start from the user's question:
 - "Why did traffic change?" → search performance and update timing.
 - "What should I fix first?" → audit findings ranked by traffic.
 - "Why is this page not indexed?" → index status and crawl evidence.
-- "Are AI assistants using the site?" → AI crawler and AI Overview data.
+- "Are AI assistants using the site?" → AI crawler and GEO citation ledger data.
+- "What content should we refresh or expand?" → Content Health snapshot and refresh queue.
 - "What is the competitor doing?" → competitor changes and gaps.
 
 If the request mixes questions, answer the highest-revenue one first and say what you deferred.
@@ -52,10 +53,16 @@ your change cannot verify that change.
 
 ## Business context
 
-Read `get_site` with `view=profile` before ranking "revenue" pages. If the business model,
-offers or key/revenue pages are missing, propose them with `manage_site` `action=profile`
-(`sites:write`, `confirm:true` + idempotency key). It stays a pending Task until a human confirms
-it in the console; never treat an agent Task as live context or as a fact about revenue.
+Read `get_site` with `view=profile` before ranking "revenue" pages. Unified Site Profile is
+the only profile path; it carries `state` (missing/suggested/confirmed), `fields`
+(source/locked/skipped), `pendingSuggestion` and `synthesis`. If the business model,
+offers or key/revenue pages are missing, synthesize or complete the profile with
+`manage_site` `action=profile_synthesize` (first synthesis after the first completed audit
+is free; manual regeneration needs `confirm:true` + configured credits) or
+`action=profile` (`sites:write`; human-locked fields are rejected), and apply/dismiss a
+pending suggestion with `action=profile_suggestion`. Treat unconfirmed fields as
+suggestions until a human confirms them in the console; never treat an agent write as live
+context or as a fact about revenue.
 
 ## Drill only where the insight points
 
@@ -65,6 +72,8 @@ it in the console; never treat an agent Task as live context or as a fact about 
   (filter to the affected query/page before paging).
 - Index gap → `get_page` `view=report`; use `inspect_url` `view=findings` with `diff:true` for a live canonical/robots check, and `inspect_url` `view=body` (`url`, optional `maxChars`/`includeJsonLd`) when the question is what the page actually serves. Report a truncated body or missing JSON-LD field as bounded/`na`, not zero.
 - Crawler gap → `get_site` with `view=crawler_gaps` for the path list and agents.
+- Content refresh/expansion → `get_site` with `view=content_health` / `view=content_gap`,
+  then `get_page` `view=content_health`; read the `content-health` reference.
 - Portfolio-level → `get_site` with `view=status` for runs, changes and GSC snapshot together.
 - Read wide once, then filter locally: one `get_gsc` / `get_workspace` call beats several calls
   of the same view in parallel or a per-site/per-page loop. For several pages, `get_gsc`

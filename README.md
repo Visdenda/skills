@@ -13,14 +13,17 @@ Install page with the same two commands: [https://visdenda.com/skills](https://v
 
 ## What is Visdenda?
 
-Visdenda is an agent-native SEO console for agencies and their agents. It joins
-Search Console, GA4, AI visibility (a GEO citation ledger), competitor page
-changes and audit findings on the page being fixed, then verifies fixes with
-read-back receipts.
+Visdenda is an agent-native SEO console for site owners and their agents. It joins
+Search Console, GA4, AI visibility (a GEO citation ledger), Content Health and competitor
+page changes on the page being fixed, keeps a unified Site Profile and verifies fixes with
+live read-back receipts.
 
 - **Account MCP server:** [https://visdenda.com/v1/mcp](https://visdenda.com/v1/mcp) — OAuth 2.1 or a
-  scoped API key; site reports, audits, GEO prompt sets and citation ledgers,
-  competitor changes and research. Overview: [https://visdenda.com/mcp](https://visdenda.com/mcp).
+  scoped API key; site reports, audits, Content Health reads, unified profile and GEO
+  citation ledger, competitor changes, content proposals and research. Content Health
+  runs/refresh and daily index auto-sync stay in the console; paid research/GEO uses a BYO
+  DataForSEO key (0 credits) or platform credits (vendor cost × 500). Overview:
+  [https://visdenda.com/mcp](https://visdenda.com/mcp).
 - **Free MCP server (no key):** [https://visdenda.com/v1/mcp/free](https://visdenda.com/v1/mcp/free)
   — public page and AI-crawler checks; stdio bridge:
   `npx -y @visdenda/mcp-free-bridge`.
@@ -29,12 +32,12 @@ read-back receipts.
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-12-17.5 | 11 | CC-BY-4.0 | `sha256:0ed3d4df6d76a557fd229b0b2f9f765821a60e18952437a3d4b3ef9cd88641cc` |
+| `visdenda-agent` | 2026-12-19.1 | 12 | CC-BY-4.0 | `sha256:709ac79f96afa6c78f77dddc382ca06880f8bcfeea27480546a6608e9ee434ea` |
 | `ai-crawler-readiness` | 2026-12-16.1 | 4 | CC-BY-4.0 | `sha256:ecb14820b6c566e4a93de2d23e158ba16cb3d7d7a05f917fd02a69094478854f` |
 
 ### `visdenda-agent`
 
-Analyze a site's SEO with Search Console, crawl evidence and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic-cluster gaps, CMS write capability, AI-crawler blind spots, creating or editing the fixed GEO prompt set, and which prompts make AI answers mention or cite the site, with individual sampled answers to read. Use when the user asks why organic traffic changed, what to fix first, why a page is not indexed, how pages should link to each other, what can actually be edited on the site, whether AI assistants can read the site, which keywords are tracked, which page to fix next, which prompts earn AI citations, or when drafting or refreshing an article, matching the site's writing style, or planning next month's content. Requires a scoped Visdenda API key.
+Analyze and operate a site's SEO with Search Console, crawl evidence, a unified site profile, Content Health and a GEO citation ledger: declining pages, low-CTR queries, cannibalization, indexing gaps, technical findings, internal-link and topic gaps, which pages to refresh or expand, CMS write capability, AI-crawler blind spots, fixed GEO prompts, and which prompts make AI answers mention or cite the site. Use when the user asks why organic traffic changed, what to fix or refresh first, why a page is not indexed, how pages should link, what can be edited on the site, whether AI assistants can read it, which keywords are tracked, which prompts earn AI citations, when drafting, refreshing or generating content in the site's style, or when setting up a site profile or credit budget. Requires a scoped Visdenda API key.
 
 Read it: [`skills/visdenda-agent/SKILL.md`](skills/visdenda-agent/SKILL.md)
 

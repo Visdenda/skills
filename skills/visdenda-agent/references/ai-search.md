@@ -1,4 +1,4 @@
-# AI search: crawlers, referrals, AI Overviews and the GEO ledger
+# AI search: crawlers, referrals, GEO citations and content signals
 
 > Part of the visdenda-agent skill. Back to https://visdenda.com/skills/visdenda-agent/SKILL.md.
 > Read this when the task matches: Read what AI bots actually did and which fixed prompts cite the site; do not treat an empty sample as absence.
@@ -23,7 +23,8 @@ sites): latest worklog note, fix Re-checks with their `verifiedAt`/`receiptId`, 
 runs in the window, each with evidence refs. It is account+site scoped, not key scoped — rotating or
 deleting a key does not erase it; the actor degrades to a short key id. If the read reports artifacts
 without a note, a previous session worked here without handing off: read the evidence before acting.
-End your round with `manage_site` `action=worklog` (each change needs an evidence ref).
+End your round with `manage_site` `action=worklog` (each change needs an evidence ref). Receipts
+are read with `get_workspace` `view=receipts` (console Receipts page).
 
 ## AI Overviews
 
@@ -57,9 +58,13 @@ listed sources are the pages an engine already trusts for that question, and eac
 domain can be passed back to `view=citing` for the exact answers.
 
 `manage_geo` creates or edits the fixed prompt set (`action=create_set|add_prompts|archive_prompt|update_set`;
-preview until `confirm:true` with a unique idempotency key). `run_geo_sample` spends the
-account's own DataForSEO budget on that set. One answer = one prompt × engine × sample; a
-run is capped at 120 calls (15 prompts × 4 engines × 2 samples) and a soft `maxCostUsd` cap.
+preview until `confirm:true` with a unique idempotency key). `run_geo_sample` spends either
+a connected BYO DataForSEO key (0 credits, fair-use limits) or platform credits (vendor cost
+× 500; pass `usePlatformCredits`/`maxCredits` to choose/cap it) on that set. One answer =
+one prompt × engine × sample; a run is capped at 120 calls (15 prompts × 4 engines × 2
+samples) and a soft `maxCostUsd` cap. Data availability on a page can also be read from
+Content Health's `geoDiagnostics` via `get_page` `view=content_health`; missing data there
+is `na`, not zero.
 `profile=economy|balanced|thorough` selects a model tier — the cost:profile tradeoff — and
 every answer records the model that produced it, so profile changes are visible but rates
 are not directly comparable across profiles. Omitted `engines`/`profile`/`models`/

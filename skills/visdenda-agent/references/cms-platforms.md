@@ -10,14 +10,19 @@ It returns the detected platform (or null), every CMS connection's declared capa
 (`writableFields`, `publishModel`, `canListPages`, `canReadDraft`, `canRollback`,
 `agentApplyEnabled`, `probe`) and one `writePath`:
 
-- `agent-apply` — an active connection has agent apply on. Propose, preview, then apply.
+- `agent-apply` — an active connection has agent apply on. After a human approves the Task,
+  preview, then apply. Approval is a human decision; do not approve or publish on your own.
 - `proposal-only` — the connection is active but agent apply is off. Propose; a human applies
   in the console. Do not call `manage_task` `action=apply`.
 - `reconnect-required` — no connection is active. Ask the owner to reconnect; do not promise
   a write.
 - `code-or-manual` — there is no CMS connection. Implement the change in code or the site's own
   admin. Framework, headless, custom and other self-built sites (Next, Astro, etc.) all share
-  this path; `manage_task` `action=apply` cannot write here.
+  this path; `manage_task` `action=apply` cannot write here. For a content proposal, after
+  human approval the server arms a live probe: once the deployed page matches, it records
+  `published` + `verified` automatically; manual `action=mark_published`/`verify` remain fallbacks.
+  A CMS write can also come from an approved content proposal (`manage_task` `action=apply`,
+  mode draft|live) or a link task (apply/revert), subject to the same connection switch.
 
 The platform snapshot is detection, not permission: the connection provider and its
 `writableFields` are authoritative. A WordPress `probe=skipped` result is conservative;
@@ -48,7 +53,10 @@ preview confirms meta/canonical/robots before anything is written.
   manual fetch; a truncated body or missing field is a bounded/`na` read, not a confirmed live
   value. Use the 28-day outcome window for the effect. Cite the CMS receipt as proof:
   `get_workspace` with `view=receipts` (`receiptId` for one detail: publication:/verification:/measure:) returns
-  applied fields, live state, watch and share status.
+  applied fields, live state, watch and share status — the console Receipts page shows the
+  same unified receipts.
+- On a no-CMS/self-built site, content publication is verified by the approval-armed live
+  probe (or a deployed page re-check); `action=mark_published` and `verify` are fallbacks only.
 - If `canRollback` is false, do not promise a rollback; keep the before/after values in the
   report.
 
@@ -57,4 +65,6 @@ preview confirms meta/canonical/robots before anything is written.
 - Do not edit themes, Liquid, Webflow Designer, checkout, custom code or plugin files.
 - A capability is a declaration: sanitizers, plan limits and remote drift can still reject or
   change a write. Report the actual read-back, not the intent.
+- Do not approve, batch-approve, mark published or apply on your own unless the human
+  explicitly instructed that decision. Approval and publication belong to the human.
 - No platform path justifies a ranking guarantee or a "fixed" claim before the read-back.
