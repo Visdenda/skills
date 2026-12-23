@@ -4,7 +4,7 @@ description: "Analyze and operate a site's SEO with Search Console, crawl eviden
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-23.2"
+  version: "2026-12-23.3"
 ---
 
 # visdenda-agent
@@ -61,7 +61,7 @@ the answer to evidence, not a checklist.
 | No site chosen, or only a domain | `get_workspace` with `view=sites` — attention order; resolve the domain to a `siteId`. |
 | Key owns no sites | `manage_site` `action=add` → `action=verify` (Google-bound sites skip manual verification) → `manage_audit` `action=run`. |
 | Is this site ready, and what data does it have? | `get_site` with `view=readiness` — verification plus Search Console / GA4 / collector / DataForSEO connection. Read it before research, audits or writes. |
-| Business model, audience, competitors, key pages or writing style unknown | `get_site` with `view=profile` — the unified site profile only path: profile (business, offers/prices, audiences, positioning, writing tone/styleStructure/audience/do-don't/citationPolicy/exemplarUrls, visual, authors, publishing) plus `state` (missing/suggested/confirmed), `fields` (source/locked/skipped), `pendingSuggestion`, `synthesis` (state, lastRunAt, lastError, freeFirstSynthesisAvailable, regenerationCredits), setup and siteTypes. Writes need `sites:write`: `action=profile` (merge-patch; human-locked fields rejected), `action=profile_synthesize` (first synthesis after the first completed audit is free; manual regeneration needs `confirm:true` + configured credits, `overwriteConfirmed`/`force` with user approval), `action=profile_suggestion` (`suggestionAction=apply|dismiss` pending suggestion; locked fields stay untouched), `action=profile_market_enrichment` (optional DataForSEO: preview estimate then confirm; platform credits or BYO key; writes an unconfirmed pending suggestion only and is never part of default free synthesis). `view=profile_suggest` is deterministic writing-style sampling from ≤4 own pages (no LLM, read-only). A missing profile keeps competitor fit unknown and caps content-brief confidence. |
+| Business model, audience, competitors, key pages or writing style unknown | `get_site` with `view=profile` — the unified site profile only path: profile (business, offers/prices, audiences, positioning, writing tone/styleStructure/audience/do-don't/citationPolicy/exemplarUrls, visual, authors, publishing) plus `state` (missing/suggested/confirmed), `fields` (source/locked/skipped), `pendingSuggestion`, `synthesis` (state, lastRunAt, lastError, freeFirstSynthesisAvailable, regenerationCredits), setup and siteTypes. Writes need `sites:write`: `action=profile` (merge-patch; human-locked fields rejected), `action=profile_synthesize` (first synthesis is free once site page content exists (or after the first completed audit); manual regeneration needs `confirm:true` + configured credits, `overwriteConfirmed`/`force` with user approval), `action=profile_suggestion` (`suggestionAction=apply|dismiss` pending suggestion; locked fields stay untouched), `action=profile_market_enrichment` (optional DataForSEO: preview estimate then confirm; platform credits or BYO key; writes an unconfirmed pending suggestion only and is never part of default free synthesis). `view=profile_suggest` is deterministic writing-style sampling from ≤4 own pages (no LLM, read-only). A missing profile keeps competitor fit unknown and caps content-brief confidence. |
 | Run history or a delta | `get_site` with `view=status` — runs, changes and GSC in one read. |
 | Resuming earlier work | `get_site` with `view=handoff` — latest worklog note, fix Re-checks, audit/GEO runs and their evidence refs. It is account+site scoped, so a rotated or deleted key does not erase it. Then read `view=worklog` for the full log. |
 | What happened across tasks, receipts, fixes and audits | `get_workspace` with `view=events` — account-level Loop Event log; use `since`/`cursor` for increments and re-read the linked resource before acting. |
@@ -113,7 +113,7 @@ drawn on it are unfounded. Check first, stop early, and send the human to the co
    `state`, `fields` (source/locked/skipped), `pendingSuggestion`, `synthesis` and setup/
    siteTypes. A missing profile leaves competitor fit unknown, adds a brief risk and caps
    brief confidence below high. Synthesize or complete it with `manage_site`
-   `action=profile_synthesize` (first synthesis after the first completed audit is free;
+   `action=profile_synthesize` (first synthesis is free once site page content exists (or after the first completed audit);
    manual regeneration needs `confirm:true` + configured credits and user approval) or
    `action=profile` merge-patch (requires `sites:write`; human-locked fields are rejected and
    stay untouched). Apply or dismiss a pending suggestion with `action=profile_suggestion`.
@@ -384,7 +384,7 @@ Writing, refreshing, generating or planning content has its own playbook: read
 [content-health](references/content-health.md) before the first content proposal. In short:
 `get_site` `view=profile` is the only profile path (unified business and writing context;
 `state=missing` never blocks reads; synthesize with `action=profile_synthesize` — first
-synthesis after the first completed audit is free, manual regeneration needs `confirm:true`
+synthesis is free once site page content exists (or after the first completed audit), manual regeneration needs `confirm:true`
 plus configured credits; apply/dismiss pending suggestions with `action=profile_suggestion`;
 `view=profile_suggest` samples deterministic writing metrics from ≤4 own pages without an
 LLM). Content Health reads (`view=content_health`, `view=content_gap`,

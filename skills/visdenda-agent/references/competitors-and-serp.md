@@ -22,7 +22,7 @@ target, say so; never substitute a different domain.
   - If `readiness.blockers` includes the site profile, read `get_site` `view=profile`
     (the only profile path: state/fields/pendingSuggestion/synthesis) and synthesize or
     complete it before treating fit as a ranking input: `manage_site`
-    `action=profile_synthesize` (first synthesis after the first completed audit is free;
+    `action=profile_synthesize` (first synthesis is free once site page content exists (or after the first completed audit);
     manual regeneration needs `confirm:true` + configured credits), `action=profile`
     merge-patch (human-locked fields rejected), or `action=profile_suggestion` to
     apply/dismiss a pending suggestion; needs `sites:write` and previews until confirm +

@@ -57,8 +57,7 @@ Read `get_site` with `view=profile` before ranking "revenue" pages. Unified Site
 the only profile path; it carries `state` (missing/suggested/confirmed), `fields`
 (source/locked/skipped), `pendingSuggestion` and `synthesis`. If the business model,
 offers or key/revenue pages are missing, synthesize or complete the profile with
-`manage_site` `action=profile_synthesize` (first synthesis after the first completed audit
-is free; manual regeneration needs `confirm:true` + configured credits) or
+`manage_site` `action=profile_synthesize` (first synthesis is free once site page content exists (or after the first completed audit); manual regeneration needs `confirm:true` + configured credits) or
 `action=profile` (`sites:write`; human-locked fields are rejected), and apply/dismiss a
 pending suggestion with `action=profile_suggestion`. Treat unconfirmed fields as
 suggestions until a human confirms them in the console; never treat an agent write as live

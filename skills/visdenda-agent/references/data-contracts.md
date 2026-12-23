@@ -74,7 +74,7 @@
   same args when it is omitted.
 - `get_keywords` and `get_research` `view=reports|report|serp` are zero-vendor reads: never
   preflight them as paid calls or skip them to "save" a research budget.
-- Profile synthesis is free on the first synthesis after the first completed audit; manual
+- Profile synthesis is free on the first synthesis once site page content exists (or after the first completed audit); manual
   regeneration needs `confirm:true` plus configured credits. Content drafts may charge
   configured fixed processing credits; `manage_content` `action=generate` reserves, settles
   and refunds platform generation credits on actual usage.

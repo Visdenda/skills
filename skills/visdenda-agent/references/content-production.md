@@ -20,9 +20,9 @@ confidence below high and falls back to `briefContext` or null for audience and 
 
 Synthesize or complete it (all require `sites:write`):
 
-1. `manage_site` `action=profile_synthesize` — evidence-backed synthesis from the completed
-   audit, GSC and page evidence. The first synthesis after the first completed audit is
-   free; manual regeneration needs `confirm:true` plus the configured credits
+1. `manage_site` `action=profile_synthesize` — evidence-backed synthesis from site page content and, once
+   completed, audit/GSC evidence. The first synthesis is free once site page content
+   exists (or after the first completed audit); manual regeneration needs `confirm:true` plus the configured credits
    (`regenerationCredits`, unavailable when not configured). Preview without confirm;
    confirm with a unique idempotency key. `overwriteConfirmed`/`force` replace confirmed
    fields only when the user explicitly approves it; otherwise human-locked fields stay
