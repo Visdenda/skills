@@ -4,7 +4,7 @@ description: "Analyze and operate a site's SEO with Search Console, crawl eviden
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-19.1"
+  version: "2026-12-23.2"
 ---
 
 # visdenda-agent
@@ -42,10 +42,10 @@ the answer to evidence, not a checklist.
   `inspect_url` (`get_research` `view=workbench` also needs it). `sites:read` covers
   `get_competitor`; `research:read` covers `get_research`; `keywords:read` covers
   `get_keywords`; `rules:read` covers `get_rule`. Writes: `sites:write` for `manage_site`
-  and `manage_competitor`; `audits:write` for `manage_audit`, `manage_task`, `manage_share`,
+  and `manage_competitor`; `audits:write` for `manage_audit`, `manage_task`,
   `manage_geo` and `manage_content`; `keywords:write` for `manage_keywords` (implies read);
-  `monitoring:write` for `manage_monitoring`; `research:write` for `run_research` and
-  `run_geo_sample`. Each tool description names its scope; do not infer per-action scopes.
+  `research:write` for `run_research` and `run_geo_sample`. Each tool description names its
+  scope; do not infer per-action scopes.
 - The free face (`ai-crawler-readiness`) needs no key.
 - Missing key and insufficient scope both answer 401 (protocol `-32002`); add the missing
   scope to the key (or issue a new key) before retrying.
@@ -86,7 +86,8 @@ the answer to evidence, not a checklist.
 | How much an account called, its credit balance and limits | `get_workspace` with `view=usage` — plan/quota plus the unified credit balance (available/reserved/total/buckets/nextExpiryAt/autoBudget) and research/GEO vendor spend marked BYO-or-platform; spend by site and by tool and the per-call budget. Includes both BYO-key and platform-funded spend. |
 | Which AI answers mention or cite the site | `get_geo_ledger` — fixed prompts × engines × samples; every rate carries its denominator. `view=prompt_sources` lists the third-party pages/domains cited per prompt (the placement target list); drill into one with `view=citing` (`url` or `domain`, same window/set) to see which prompts, engines and models cited it. `run_geo_sample` previews calls + `estimatedCostUsd`/`estimatedCostBasis`, supports a BYO DataForSEO key (0 credits) or platform credits (vendor cost × 500) with `maxCostUsd`/`maxCredits`/`usePlatformCredits`, and `profile=economy|balanced|thorough` trades cost for model tier; each answer records its model. |
 | Setting up or changing what gets measured | `manage_geo` `action=create_set|add_prompts|archive_prompt|update_set` — edit the fixed prompt set under `audits:write`; each action previews until `confirm:true` with an idempotency key. |
-| Sharing a report, receipt or GSC view | `manage_share` `action=share|revoke|receipt_share|revoke_receipt_share|gsc_interactive|revoke_gsc_interactive` — single-run audit report link, receipt share link, or interactive GSC link; read proofs with `get_workspace` `view=receipts` and issued shares with `view=deliverables` (read only). Each action previews until `confirm:true` + idempotency key. |
+| Generating images, exporting code or delivering approved content | `get_page` `view=content_assets|delivery_attempts` and `get_site` `view=content_delivery|content_measurement|content_quality_feedback` read assets, delivery history/health and site measurement. `manage_content` `action=image_generate|image_regenerate` previews then generates images (credits reserved/settled/refunded; charts need real `chartData`); `action=export_code` returns deterministic files/bundle for an approved proposal (never publishes); `action=deliver` delivers one approved proposal via site defaults or explicit `cms|github_pr`, and `action=batch_deliver` queues up to 25 (poll `get_site` `view=content_delivery`). `manage_site` `action=delivery_defaults` sets the site's auto-delivery flag/channel/mode. Approval and publication remain human decisions; preview first and use `confirm:true` + idempotency key. |
+| Sharing a report, receipt or GSC view | Console: Runs → Share or Receipts → Share (or the REST sharing endpoints in `/docs/api`); sharing is not exposed as an MCP tool. Read proofs with `get_workspace` `view=receipts`. |
 
 ## Before any site work
 
@@ -436,14 +437,34 @@ task (only when the human has decided). To settle the outcome windows use `manag
 `action=measure`; to start a supplementary next cycle from verified or closed use
 `manage_task` `action=reopen` (cycle+1 on the same Task).
 
+## Images, code export and delivery
+
+- Images: `manage_content` `action=image_generate` (siteId + kind; optional proposalId/prompt/
+  model/aspectRatio/chartData) previews the credit estimate without confirm, then generates with
+  `confirm:true` + idempotency key; real/existing assets are reused without charge, charts
+  require real `chartData`, screenshots are refused rather than fabricated. `action=image_regenerate`
+  takes `imageId` and keeps the image's kind/proposal binding. Read them with `get_page`
+  `view=content_assets`; read credits/safety/status from the image row.
+- Code export: `manage_content` `action=export_code` (siteId, proposalId, optional
+  `existingFile {path?, content}` for refresh) runs the same approval/stale/draft/gate checks
+  as GitHub PR delivery and returns deterministic files, validation, bundle and artifact with
+  `published:false`; it does not push or open a PR. Use `manage_site` `action=delivery_defaults`
+  to set autoDeliveryOnApproval/defaultDeliveryChannel/defaultPublishMode, and
+  `manage_content` `action=deliver` (siteId, proposalId, optional channel/mode) to deliver one
+  approved proposal through the site default or explicit `cms|github_pr`; CMS delivery honors
+  the connection's agent-apply switch and records a delivery attempt. `action=batch_deliver`
+  queues up to 25 proposals with per-item results; poll `get_site` `view=content_delivery`
+  (defaults + 7/14/28/30-day health + recent jobs) and inspect one proposal with `get_page`
+  `view=delivery_attempts`. Site-level outcome reads are `get_site` `view=content_measurement`
+  and `view=content_quality_feedback`. Never approve/publish on the agent's own initiative.
+
 ## Sharing and receipts
 
-- `manage_share` actions are `action=share` (single-run audit report link), `action=revoke`,
-  `action=receipt_share` (issue or rotate a receipt share link), `action=revoke_receipt_share`,
-  `action=gsc_interactive` and `action=revoke_gsc_interactive`. All preview until `confirm:true` with a
-  unique idempotency key. Read proofs with `get_workspace` `view=receipts` (one with
-  `receiptId`) and issued shares with `view=deliverables`. Do not promise hidden
-  white-label or client-delivery workflows: they are not on the MCP surface.
+- Read proofs with `get_workspace` `view=receipts` (one with `receiptId`).
+- Sharing links (audit report links, receipt shares, GSC interactive links) are created and
+  revoked from the console (Runs report header / Receipts) or the REST API (`/docs/api`);
+  sharing is not exposed as an MCP tool. Do not promise hidden white-label or
+  client-delivery workflows: they are not on the console or MCP surface.
 - The console Receipts page lists publish/verify/measure proofs; receipts are proof of a
   write or measurement, not a ranking or traffic outcome.
 

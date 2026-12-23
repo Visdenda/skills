@@ -32,7 +32,7 @@ live read-back receipts.
 
 | Skill | Version | References | License | Digest |
 | --- | --- | --- | --- | --- |
-| `visdenda-agent` | 2026-12-19.1 | 12 | CC-BY-4.0 | `sha256:709ac79f96afa6c78f77dddc382ca06880f8bcfeea27480546a6608e9ee434ea` |
+| `visdenda-agent` | 2026-12-23.2 | 12 | CC-BY-4.0 | `sha256:d6a203128a85b1a338e28074c4bc3ccbf323ce338f177444a5caeaa4eabe6868` |
 | `ai-crawler-readiness` | 2026-12-16.1 | 4 | CC-BY-4.0 | `sha256:ecb14820b6c566e4a93de2d23e158ba16cb3d7d7a05f917fd02a69094478854f` |
 
 ### `visdenda-agent`

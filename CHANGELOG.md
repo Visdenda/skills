@@ -5,5 +5,5 @@ skills whose bytes changed.
 
 | Skill | Version |
 | --- | --- |
-| `visdenda-agent` | 2026-12-19.1 |
+| `visdenda-agent` | 2026-12-23.2 |
 | `ai-crawler-readiness` | 2026-12-16.1 |

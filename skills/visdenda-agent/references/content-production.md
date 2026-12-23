@@ -185,6 +185,40 @@ tolerate a site-template brand suffix (for example ` · Visdenda`); explicit `ch
 exact. On a site without an active CMS connection, approval also arms the live probe
 described under Content lifecycle.
 
+## Images, code export and delivery
+
+After a draft passes and a human approves the proposal, the asset and delivery steps are
+available through the same MCP surface:
+
+- **Images**: `manage_content` `action=image_generate` (`siteId`, `kind`=hero|inline|chart|
+  diagram|screenshot; optional `proposalId`, `prompt`, `model`, `aspectRatio`,
+  `referenceImageUrls`, `chartData`) previews the credit estimate without `confirm`;
+  repeat with `confirm:true` + idempotency key to generate. Real/existing assets are reused
+  at 0 credits, charts render deterministic SVG only from real `chartData`, screenshots
+  require a real capture (refused rather than fabricated), and safety rejection/failed
+  generation refunds reserved credits. Reuse or replace an image with
+  `action=image_regenerate` (`imageId`, optional prompt/model). Read the proposal's images
+  and export eligibility with `get_page` `view=content_assets` (id, kind, source, status,
+  alt, url, prompt/model, credits, safetyNote).
+- **Code export**: for an approved proposal, `manage_content` `action=export_code`
+  (`siteId`, `proposalId`, optional `existingFile {path?, content}` for refresh) applies the
+  same approval/stale/draft/gate checks as GitHub PR delivery and returns deterministic files,
+  validation, bundle/manifest and artifact with `published:false`. It never pushes or opens
+  a PR; use the returned files as the manual/code delivery fallback.
+- **Delivery**: read or change site defaults with `get_site` `view=content_delivery` and
+  `manage_site` `action=delivery_defaults` (`autoDeliveryOnApproval`,
+  `defaultDeliveryChannel` cms|github_pr, `defaultPublishMode` draft|live). Deliver one
+  approved proposal with `manage_content` `action=deliver` (`siteId`, `proposalId`, optional
+  `channel`/`mode`; preview reports the resolved choice and blockers without writing;
+  confirm executes, records one delivery attempt, keeps refresh live, and enforces CMS
+  agent-apply). `action=batch_deliver` (up to 25 proposals) previews per-item outcomes and,
+  on confirm, queues a job; poll `get_site` `view=content_delivery` for progress/results.
+  Inspect one proposal with `get_page` `view=delivery_attempts`; site-level results and
+  quality feedback are `get_site` `view=content_measurement` and
+  `view=content_quality_feedback`. Approval and publication remain human decisions: do not
+  approve or deliver on the agent's own initiative, and batch delivery approving pending
+  proposals is only allowed when the human explicitly instructs it.
+
 ## Content lifecycle
 
 A source is claimed when a content proposal is created; from then on the intent is a work

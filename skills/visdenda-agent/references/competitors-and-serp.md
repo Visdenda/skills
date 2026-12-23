@@ -55,14 +55,14 @@ target, say so; never substitute a different domain.
    because no signatures exist, say the baseline is missing rather than claiming there are no
    gaps. If `coverageState=unknown`, say the own baseline is not ready; do not call it absent.
 2. **Measure SERP**: run `run_research` `tool=serp` for the queries you care about (paid,
-   real destination URLs), or `manage_competitor` `action=run_compare` on the owned site
-   (`rankKeywordIds`/`rankCompetitorIds`; paid DataForSEO SERP, `confirm:false` previews,
-   `confirm:true` commits with a unique idempotency key and `maxCostUsd`). Paid calls use a
-   connected BYO DataForSEO key (0 credits) or platform credits at vendor cost × 500; before
-   any paid call, `get_research` `view=estimate` reports the cost range and funding mode,
-   then wait for confirmation and reuse cached results. Then read `get_competitor` `view=rank` and `view=discovery`; discovery
-   also reads stored research SERP snapshots, so a new site can find candidates before it has
-   tracked keywords. Promote a candidate with `manage_competitor` `action=add_target`
+   real destination URLs). Competitor rank comparison (`view=rank`) is captured by a
+   competitor rank check in the console or REST API; MCP reads existing runs only. Paid
+   calls use a connected BYO DataForSEO key (0 credits) or platform credits at vendor cost
+   × 500; before any paid call, `get_research` `view=estimate` reports the cost range and
+   funding mode, then wait for confirmation and reuse cached results. Then read
+   `get_competitor` `view=rank` and `view=discovery`; discovery also reads stored research
+   SERP snapshots, so a new site can find candidates before it has tracked keywords.
+   Promote a candidate with `manage_competitor` `action=add_target`
    (`siteId` + bare `domain`; preview, then confirm:true + idempotencyKey), or add several
    discovered candidates at once with `action=discover_add` (same preview/confirm contract;
    `siteId` can be the site id, bare domain or site name; capped by the per-site limit).
