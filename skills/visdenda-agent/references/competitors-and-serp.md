@@ -1,7 +1,7 @@
 # Competitors and SERP research
 
 > Part of the visdenda-agent skill. Back to https://visdenda.com/skills/visdenda-agent/SKILL.md.
-> Read this when the task matches: Rank competitor topic clusters by demand, coverage and business fit; turn the winners into content proposals or work orders, not copycat pages.
+> Read this when the task matches: Rank competitor topic clusters by demand, coverage and brand fit (direction + writing tone); turn the winners into content proposals or work orders, not copycat pages.
 
 ## Start from the parent site, then drill into a competitor
 
@@ -13,10 +13,13 @@ competitors under it, optionally narrowed with `competitorDomain`). If the key c
 target, say so; never substitute a different domain.
 
 - `get_competitor` `view=opportunities` — topic clusters ranked by priority (0–100) from
-  coverage, demand evidence, business fit, differentiation and effort. Read this before
-  picking single pages: `coverageState` says whether the topic is absent, thin, partial, a
-  near-duplicate or already owned; `nextAction` says create_brief, refresh, consolidate or
-  watch. `readiness.blockers` names missing baseline/profile/demand inputs; items missing both
+  coverage, demand evidence, brand fit (deterministic direction + writing-tone rules from the
+  site profile), differentiation and effort. Read this before picking single pages:
+  `fit.verdict` (aligned / review / off_brand / unknown), `fit.matched`, `fit.tone` and
+  `fit.reasons` explain brand alignment; off-brand clusters are down-ranked, not hidden, so
+  do not turn them into briefs or pages without a brand-fit reason. `coverageState` says
+  whether the topic is absent, thin, partial, a near-duplicate or already owned; `nextAction`
+  says create_brief, refresh, consolidate or watch. `readiness.blockers` names missing baseline/profile/demand inputs; items missing both
   coverage and demand are `scored=false` and must not be presented as 0-priority. A missing
   GSC/keyword/SERP row is reported as unverified and keeps a baseline, not zero.
   - If `readiness.blockers` includes the site profile, read `get_site` `view=profile`
@@ -67,9 +70,11 @@ target, say so; never substitute a different domain.
    discovered candidates at once with `action=discover_add` (same preview/confirm contract;
    `siteId` can be the site id, bare domain or site name; capped by the per-site limit).
 3. **Attribute gaps**: read `get_competitor` `view=opportunities` (cluster score, coverage,
-   demand, fit and why) and the rank rows' SERP evidence. A new competitor page is an
-   observation, not an inference; map it to a query, intent and funnel stage you already serve
-   or want to serve. Decide whether it is a missing page, a weaker page or a different format.
+   demand, brand fit verdict/tone/reasons and why) and the rank rows' SERP evidence. A new
+   competitor page is an observation, not an inference; map it to a query, intent and funnel
+   stage you already serve or want to serve, and check that the topic fits your brand direction
+   and writing rules rather than piling up keywords. Decide whether it is a missing page, a
+   weaker page or a different format; off-brand pages are "say so", not a work item.
    `view=gaps` only answers "is there a near-duplicate own page"; it is not a demand ranking.
    Use `get_page` `view=report` / `get_gsc` `view=queries` on the
    affected own page, and `get_competitor` `view=article` for a cached analysis or

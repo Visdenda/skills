@@ -14,9 +14,11 @@ authors and publishing, together with `state` (missing/suggested/confirmed), `fi
 freeFirstSynthesisAvailable, regenerationCredits), setup and siteTypes.
 
 When `profile` is null or the state is not confirmed, the profile is missing evidence, not
-zero business context: `get_competitor` `view=opportunities` keeps fit unknown (it reweights
-the score instead of zeroing it), and `manage_content` `action=brief` adds a risk, caps
-confidence below high and falls back to `briefContext` or null for audience and angle.
+zero business context: `get_competitor` `view=opportunities` keeps brand fit unknown (it
+reweights the score instead of zeroing it), and `manage_content` `action=brief` adds a risk,
+caps confidence below high and falls back to `briefContext` or null for audience and angle.
+`businessModel`, positioning, audiences, offers, key pages, brandTerms, contentPillars and the
+writing rules feed deterministic brand fit (direction + tone); `writing` also guides prose.
 
 Synthesize or complete it (all require `sites:write`):
 
@@ -42,7 +44,7 @@ Synthesize or complete it (all require `sites:write`):
 
 If the connection lacks `sites:write`, tell the human to reconnect with the Sites Act scope
 or issue a key that has it; do not retry the write or fake the profile. The business fields
-feed brief inputs and opportunity fit; the `writing` section guides prose.
+feed brief inputs and brand fit (direction + tone); the `writing` section guides prose.
 
 ## Match the site's writing before drafting
 
@@ -97,11 +99,15 @@ has a 30-day cooldown. Read the `content-health` playbook for the full refresh l
 Content is not a new page by default. A query that already has a page is a refresh,
 consolidation or internal-link task first. If a competitor page triggered this work, start
 with `get_competitor` `view=opportunities`: its cluster carries `coverageState`,
-`demand`, `fit`, `differentiation`, `priority` and `nextAction`. Follow the action —
-create_brief for absent/thin, refresh for partial, consolidate for a near-duplicate, watch for
-owned. When `coverageState=unknown`, the action is still create_brief but mark it coverage
+`demand`, `fit` (deterministic brand fit with `verdict` aligned/review/off_brand/unknown,
+`matched` direction tokens, `tone` rules and `reasons`), `differentiation`, `priority` and
+`nextAction`. Follow the action — create_brief for absent/thin, refresh for partial,
+consolidate for a near-duplicate, watch for owned. Off-brand clusters are down-ranked, not
+hidden: do not create a brief or page from them without a brand-fit reason; re-angle or skip.
+When `coverageState=unknown`, the action is still create_brief but mark it coverage
 unchecked; a missing baseline is not proof that no page exists. Do not turn every competitor
-page into a new page.
+page into a new page. Competitor-sourced briefs carry `competitor.brandFit` and add a run risk
+when the source is off-brand; check it before drafting.
 
 1. `get_research` `view=workbench` — one row per keyword with its current page, position and
    action (`improve_existing` / `create_page` / `monitor` / `consolidate`). Follow that
