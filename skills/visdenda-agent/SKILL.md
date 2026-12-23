@@ -4,7 +4,7 @@ description: "Analyze and operate a site's SEO with Search Console, crawl eviden
 license: CC-BY-4.0
 compatibility: Requires an MCP client with Streamable HTTP and a Bearer token.
 metadata:
-  version: "2026-12-23.4"
+  version: "2026-12-23.5"
 ---
 
 # visdenda-agent

@@ -49,8 +49,12 @@ feed brief inputs and brand fit (direction + tone); the `writing` section guides
 ## Match the site's writing before drafting
 
 The unified profile's `writing` section holds the site's style: tone, styleStructure,
-audience, do/don't lists, citationPolicy and exemplarUrls. Read it before optimizing an
-existing article or writing a new one.
+audience, editorialStance (industry/editorial position and evidence boundaries), do/don't
+lists, citationPolicy and exemplarUrls. Read it before optimizing an existing article or
+writing a new one. Treat `editorialStance` and the writing rules as operative direction for
+industry tone, claims and sources; the platform draft generator also applies them as trusted
+editorial constraints and the deterministic `editorial_tone` / `answer_first` checks guard
+obvious rule conflicts and missing direct answers before approval.
 
 1. `get_site` with `view=profile` (`siteId`) — read `{ state, profile.writing, fields,
    pendingSuggestion, synthesis, version, confidence }`. `state=missing` never blocks reads;
